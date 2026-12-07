@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VMC Cricketer's - Team Owners</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,sans-serif;background:#eef2f7;padding-bottom:60px}
+header{background:linear-gradient(90deg,#1976d2,#512da8);color:#fff;padding:14px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;position:relative}
+header button{background:#ffcc00;border:none;padding:7px 14px;border-radius:20px;font-weight:600;cursor:pointer}
+.container{max-width:1100px;margin:20px auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:#fff;padding:18px;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.15);text-align:center}
+.imageRow{display:flex;justify-content:center;align-items:flex-start;gap:12px;margin-bottom:14px}
+.imageBox{width:50%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ownerImage,.playerIcon{width:110px;height:110px;max-width:100%;border-radius:50%;object-fit:cover;border:3px solid #ddd;background:#eee}
+.playerIcon{border-color:#1976d2}
+.ownerName,.playerName{font-weight:bold;font-size:15px;margin-top:8px;color:#111;overflow-wrap:anywhere}
+.team{color:#666;font-size:24px;margin-top:18px;overflow-wrap:anywhere}
+footer{position:fixed;bottom:0;left:0;width:100%;height:60px;background:linear-gradient(90deg,#1976d2,#512da8);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;z-index:100}
+input{width:100%;padding:9px;margin-top:7px;border-radius:6px;border:1px solid #ccc;font-size:14px}
+input[type="file"]{font-size:11px;padding:5px;background:#f5f5f5}
+.save{margin-top:12px;width:100%;background:green;color:white;border:none;padding:10px;border-radius:8px;cursor:pointer;font-weight:bold}
+.save:disabled{opacity:.6;cursor:not-allowed}
+.viewBtn{margin-top:10px;background:linear-gradient(90deg,#ff512f,#dd2476);color:#fff;border:none;padding:10px;border-radius:10px;width:100%;cursor:pointer;font-weight:bold}
+.announcement{background:#ffeb3b;color:#000;font-weight:600;padding:8px 0;overflow:hidden;white-space:nowrap}
+.announcement span{display:inline-block;padding-left:100%;animation:scrollText 12s linear infinite}
+.ownerBar{background:#4caf50;color:#fff;display:none}
+.ownerBar span{animation:scrollText 28s linear infinite}
+@keyframes scrollText{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+.popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:999}
+.popupBox{background:#fff;padding:20px;border-radius:12px;text-align:center;width:280px}
+#notificationBell{font-size:22px;cursor:pointer;position:relative}
+#notifCount{position:absolute;top:-6px;right:-10px;background:red;color:#fff;font-size:10px;padding:2px 6px;border-radius:50%;display:none}
+#notificationBox{position:absolute;top:70px;right:10px;width:min(320px,90vw);max-height:400px;overflow-y:auto;background:#111;color:#fff;border-radius:12px;display:none;z-index:2000;box-shadow:0 0 12px rgba(0,0,0,.6);padding:12px}
+.owner-loader{width:100%;min-height:250px;display:flex;flex-direction:column;justify-content:center;align-items:center;grid-column:1/-1;gap:14px}
+.owner-spinner{width:48px;height:48px;border:5px solid #d6d6d6;border-top:5px solid #d4a017;border-radius:50%;animation:ownerSpin .8s linear infinite}
+.owner-loading-text{color:#b8860b;font-weight:bold;letter-spacing:2px;animation:ownerPulse 1.2s ease-in-out infinite}
+@keyframes ownerSpin{to{transform:rotate(360deg)}}
+@keyframes ownerPulse{50%{opacity:.4}}
+#teamModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);display:none;justify-content:center;align-items:center;z-index:3000;padding:10px}
+.modalContent{background:#0f2e4d;width:100%;max-width:420px;max-height:85%;overflow:auto;border-radius:14px;padding:18px;color:#fff}
+@media(max-width:450px){
+ header{font-size:13px}
+ header button{padding:7px 9px;font-size:12px}
+ .ownerImage,.playerIcon{width:95px;height:95px}
+ .team{font-size:21px}
+ .ownerName,.playerName{font-size:14px}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <button onclick="location.href='index.html'">Dashboard</button>
+  <div>Team Owners</div>
+  <div style="display:flex;align-items:center;gap:10px;position:relative;">
+    <button onclick="openOwnerLogin()">Owner Login</button>
+    <div id="notificationBell" onclick="toggleNotifications()">🔔<span id="notifCount">0</span></div>
+  </div>
+</header>
+
+<div id="notificationBox">
+  <h3>📢 Notifications</h3>
+  <div id="notifList">Loading...</div>
+</div>
+
+<div class="announcement">
+  <span>🏏 Welcome to VMC Cricketer's Tournament • Owner list updated live • Stay tuned for bidding..!</span>
+</div>
+
+<div class="announcement ownerBar" id="ownerBar">
+  <span>🔒 Owner Notice: Now it's time to Announce the Schedule. All the Best to Owners!</span>
+</div>
+
+<div class="popup" id="codePopup" style="display:none;">
+  <div class="popupBox">
+    <div style="text-align:right;">
+      <span onclick="closePopup()" style="cursor:pointer;font-size:18px;font-weight:bold;">❌</span>
+    </div>
+    <div><b>Enter Owner Code</b></div>
+    <input id="codeInput" placeholder="Owner Code">
+    <button onclick="verifyCode()">Submit</button>
+  </div>
+</div>
+
+<div class="container" id="cards">
+  <div class="owner-loader" id="ownerLoader">
+    <div class="owner-spinner"></div>
+    <div class="owner-loading-text">LOADING....</div>
+  </div>
+</div>
+
+<footer>🏏 VMC Cricketer's © 2026 | Developed By KBU Software Pvt Ltd.</footer>
+
+<div id="teamModal">
+  <div class="modalContent">
+    <h2 id="modalTitle"></h2>
+    <p id="modalCount"></p>
+    <ul id="modalList" style="padding:0;"></ul>
+    <button onclick="closeTeam()" style="margin-top:12px;width:100%;background:red;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:bold;cursor:pointer;">Close</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+import {
+  getFirestore, collection, doc, setDoc, onSnapshot,
+  getDoc, getDocs, query, orderBy
+} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBIY7j6h-3BcauIWe7hPp6Z4EpZ4vIAGlI",
+  authDomain: "vmccricketers.firebaseapp.com",
+  projectId: "vmccricketers"
+});
+const db = getFirestore(app);
+
+const ownersRef = collection(db,"owners");
+const playersRef = collection(db,"players");
+
+let soldPlayers = [];
+let canEdit = false;
+
+/* ADMIN EDIT PERMISSION */
+const isAdmin = localStorage.getItem("isAdmin") === "true";
+try {
+  const settingsSnap = await getDoc(doc(db,"settings","ownerControl"));
+  if(settingsSnap.exists()){
+    const data = settingsSnap.data();
+    canEdit = isAdmin && data.editingEnabled === true;
+  }
+} catch(e) {
+  console.error("Owner settings error:",e);
+}
+
+/* OWNER SESSION */
+const SESSION_LIMIT = 60 * 60 * 1000;
+function isOwnerSessionValid(){
+  const verified = localStorage.getItem("ownerVerified") === "true";
+  const loginTime = localStorage.getItem("ownerLoginTime");
+  if(!verified || !loginTime) return false;
+  return (Date.now() - Number(loginTime)) < SESSION_LIMIT;
+}
+document.getElementById("ownerBar").style.display =
+  isOwnerSessionValid() ? "block" : "none";
+
+/* OWNER LOGIN */
+window.openOwnerLogin = function(){
+  document.getElementById("codePopup").style.display = "flex";
+};
+window.closePopup = function(){
+  document.getElementById("codePopup").style.display = "none";
+};
+window.verifyCode = async function(){
+  const entered = document.getElementById("codeInput").value.trim();
+  if(!entered){
+    alert("Please enter Owner Code");
+    return;
+  }
+  try{
+    const snap = await getDocs(ownersRef);
+    let match = false;
+    snap.forEach(d=>{
+      if(d.data().ownerCode === entered) match = true;
+    });
+    if(match){
+      localStorage.setItem("ownerVerified","true");
+      localStorage.setItem("ownerLoginTime",Date.now());
+      location.reload();
+    }else{
+      alert("Invalid Owner Code");
+    }
+  }catch(e){
+    console.error(e);
+    alert("Unable to verify owner code");
+  }
+};
+
+/* IMAGE PREVIEW */
+window.previewOwnerImage = function(input,id){
+  const file = input.files[0];
+  if(!file) return;
+  if(!file.type.startsWith("image/")){
+    alert("Please select a valid image");
+    input.value = "";
+    return;
+  }
+  if(file.size > 200 * 1024){
+    alert("Image size must be below 200 KB");
+    input.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(){
+    const preview = document.getElementById(id);
+    if(!preview) return;
+    preview.src = reader.result;
+    preview.dataset.newImage = reader.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+/* LOAD SOLD PLAYERS */
+onSnapshot(playersRef,snap=>{
+  soldPlayers = snap.docs.map(d=>d.data()).filter(p=>p.sold === true);
+},error=>{
+  console.error("Players loading error:",error);
+});
+
+/* VIEW TEAM */
+window.openTeam = function(teamName){
+  const list = soldPlayers
+    .filter(p=>p.soldTeam === teamName)
+    .sort((a,b)=>(b.soldAmount || 0) - (a.soldAmount || 0));
+
+  document.getElementById("teamModal").style.display = "flex";
+  document.getElementById("modalTitle").innerText = teamName;
+  document.getElementById("modalCount").innerText = `Players: ${list.length}`;
+
+  const ul = document.getElementById("modalList");
+  ul.innerHTML = "";
+
+  if(!list.length){
+    const empty = document.createElement("li");
+    empty.style.listStyle = "none";
+    empty.textContent = "No players yet";
+    ul.appendChild(empty);
+    return;
+  }
+
+  list.forEach(p=>{
+    const li = document.createElement("li");
+    li.style.cssText = `
+      list-style:none;display:flex;align-items:center;gap:10px;
+      margin-bottom:10px;background:#123c6b;padding:8px;border-radius:10px;
+    `;
+    const img = document.createElement("img");
+    img.src = p.photo || "";
+    img.style.cssText = "width:40px;height:40px;border-radius:50%;object-fit:cover;background:#fff;";
+    const details = document.createElement("div");
+    details.style.flex = "1";
+    const name = document.createElement("div");
+    name.style.fontWeight = "bold";
+    name.textContent = p.name || "";
+    const amount = document.createElement("div");
+    amount.style.fontSize = "13px";
+    amount.textContent = "₹" + (p.soldAmount || 0);
+    details.append(name,amount);
+    li.append(img,details);
+    ul.appendChild(li);
+  });
+};
+
+window.closeTeam = function(){
+  document.getElementById("teamModal").style.display = "none";
+};
+
+/* SAVE OWNER DETAILS */
+async function saveOwner(id,card){
+  if(!canEdit){
+    alert("You are not authorized to edit owners");
+    return;
+  }
+
+  const ownerName = card.querySelector(".ownerNameInput").value.trim();
+  const playerIconName = card.querySelector(".playerIconNameInput").value.trim();
+  const teamName = card.querySelector(".teamNameInput").value.trim();
+
+  if(!ownerName || !playerIconName || !teamName){
+    alert("Please enter Owner Name, Icon Player Name and Team Name");
+    return;
+  }
+
+  const ownerPreview = card.querySelector(".ownerImage");
+  const playerPreview = card.querySelector(".playerIcon");
+
+  const ownerData = {
+    ownerName: ownerName,
+    playerIconName: playerIconName,
+    teamName: teamName
+  };
+
+  if(ownerPreview.dataset.newImage){
+    ownerData.ownerImg = ownerPreview.dataset.newImage;
+  }
+  if(playerPreview.dataset.newImage){
+    ownerData.playerIcon = playerPreview.dataset.newImage;
+  }
+
+  const saveButton = card.querySelector(".save");
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
+
+  try{
+    await setDoc(doc(db,"owners",id),ownerData,{merge:true});
+    alert("Owner details updated successfully!");
+    delete ownerPreview.dataset.newImage;
+    delete playerPreview.dataset.newImage;
+    saveButton.textContent = "Saved";
+  }catch(e){
+    console.error("Owner save error:",e);
+    alert("Unable to save owner details: " + e.message);
+    saveButton.textContent = "Save Changes";
+  }finally{
+    saveButton.disabled = false;
+  }
+}
+
+/* RENDER OWNERS */
+const wrap = document.getElementById("cards");
+let ownersFirstLoad = true;
+
+onSnapshot(ownersRef,snap=>{
+  wrap.innerHTML = "";
+
+  if(snap.empty){
+    wrap.innerHTML = "<p>No team owners found.</p>";
+    ownersFirstLoad = false;
+    return;
+  }
+
+  snap.forEach(d=>{
+    const o = d.data();
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const ownerImg = o.ownerImg || "";
+    const playerIcon = o.playerIcon || "";
+
+    if(canEdit){
+      /* ADMIN VIEW */
+      card.innerHTML = `
+        <div class="imageRow">
+          <div class="imageBox">
+            <img class="ownerImage" alt="Owner Image">
+            <input type="file" accept="image/*" onchange="previewOwnerImage(this,'ownerPreview_${d.id}')">
+          </div>
+          <div class="imageBox">
+            <img class="playerIcon" alt="Icon Player">
+            <input type="file" accept="image/*" onchange="previewOwnerImage(this,'playerPreview_${d.id}')">
+          </div>
+        </div>
+
+        <input class="ownerNameInput" placeholder="Owner Name">
+        <input class="playerIconNameInput" placeholder="Icon Player Name">
+        <input class="teamNameInput" placeholder="Team Name">
+
+        <button class="save">Save Changes</button>
+      `;
+
+      const ownerPreview = card.querySelector(".ownerImage");
+      const playerPreview = card.querySelector(".playerIcon");
+
+      ownerPreview.id = `ownerPreview_${d.id}`;
+      playerPreview.id = `playerPreview_${d.id}`;
+      ownerPreview.src = ownerImg;
+      playerPreview.src = playerIcon;
+
+      card.querySelector(".ownerNameInput").value = o.ownerName || "";
+      card.querySelector(".playerIconNameInput").value = o.playerIconName || "";
+      card.querySelector(".teamNameInput").value = o.teamName || "";
+
+      card.querySelector(".save").onclick = ()=>saveOwner(d.id,card);
+
+    }else{
+      /* PUBLIC VIEW */
+      card.innerHTML = `
+        <div class="imageRow">
+          <div class="imageBox">
+            <img class="ownerImage" alt="Owner Image">
+          </div>
+          <div class="imageBox">
+            <img class="playerIcon" alt="Icon Player">
+          </div>
+        </div>
+
+        <div class="ownerName"></div>
+        <div class="playerName"></div>
+        <div class="team"></div>
+
+        <button class="viewBtn">View Team</button>
+      `;
+
+      card.querySelector(".ownerImage").src = ownerImg;
+      card.querySelector(".playerIcon").src = playerIcon;
+      card.querySelector(".ownerName").textContent =
+        "Owner Name: " + (o.ownerName || "");
+      card.querySelector(".playerName").textContent =
+        "Icon Player Name: " + (o.playerIconName || "");
+      card.querySelector(".team").textContent =
+        "Team Name: " + (o.teamName || "");
+
+      card.querySelector(".viewBtn").onclick = ()=>{
+        openTeam(o.teamName || "");
+      };
+    }
+
+    wrap.appendChild(card);
+  });
+
+  ownersFirstLoad = false;
+},error=>{
+  console.error("Owners loading error:",error);
+  if(ownersFirstLoad){
+    wrap.innerHTML = `
+      <div class="owner-loader">
+        <div style="color:#d32f2f;font-weight:bold;">
+          Unable to load owners. Please refresh.
+        </div>
+      </div>
+    `;
+  }
+});
+
+/* NOTIFICATIONS */
+const notifListEl = document.getElementById("notifList");
+const notifCountEl = document.getElementById("notifCount");
+let firstLoad = true;
+
+function playNotificationSound(){
+  const audio = new Audio(
+    "https://actions.google.com/sounds/v1/alarms/notification_simple-01.mp3"
+  );
+  audio.play().catch(()=>{});
+}
+
+try{
+  const q = query(collection(db,"notifications"),orderBy("time","desc"));
+  onSnapshot(q,snap=>{
+    let html = "";
+    let unreadCount = 0;
+    const lastRead = Number(localStorage.getItem("owner_notif_read") || 0);
+    let hasNew = false;
+
+    snap.forEach(notificationDoc=>{
+      const d = notificationDoc.data() || {};
+      if(d.type !== "player_registration") return;
+      const notifTime = d.time || 0;
+
+      if(notifTime > lastRead){
+        unreadCount++;
+        hasNew = true;
+      }
+
+      const item = document.createElement("div");
+      item.style.cssText = "border-bottom:1px solid #333;padding:10px 0;";
+      const title = document.createElement("div");
+      title.style.fontWeight = "600";
+      title.textContent = d.title || "No Title";
+      const body = document.createElement("div");
+      body.style.cssText = "font-size:13px;opacity:.8;";
+      body.textContent = d.body || "";
+      item.append(title,body);
+      html += item.outerHTML;
+    });
+
+    notifListEl.innerHTML = html || "<p>No notifications</p>";
+
+    if(unreadCount > 0){
+      notifCountEl.style.display = "block";
+      notifCountEl.innerText = unreadCount;
+    }else{
+      notifCountEl.style.display = "none";
+    }
+
+    if(!firstLoad && hasNew) playNotificationSound();
+    firstLoad = false;
+  },error=>{
+    console.error("Notification error:",error);
+    notifListEl.textContent = "Unable to load notifications";
+  });
+}catch(e){
+  console.error("Notification error:",e);
+}
+
+/* NOTIFICATION PANEL */
+window.toggleNotifications = function(){
+  const box = document.getElementById("notificationBox");
+  const isOpen = box.style.display === "block";
+  box.style.display = isOpen ? "none" : "block";
+
+  if(!isOpen){
+    localStorage.setItem("owner_notif_read",Date.now());
+    notifCountEl.style.display = "none";
+  }
+};
+
+/* OUTSIDE CLICK HANDLING */
+document.addEventListener("click",e=>{
+  const modal = document.getElementById("teamModal");
+  if(modal && e.target === modal) closeTeam();
+
+  const box = document.getElementById("notificationBox");
+  const bell = document.getElementById("notificationBell");
+  if(bell && box && !bell.contains(e.target) && !box.contains(e.target)){
+    box.style.display = "none";
+  }
+});
+
+document.getElementById("codePopup").addEventListener("click",e=>{
+  if(e.target.id === "codePopup") closePopup();
+});
+</script>
+</body>
+</html>
