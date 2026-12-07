@@ -1057,52 +1057,96 @@ import {
 from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
 
 
-async function verifySuperAdmin(){
+// async function verifySuperAdmin(){
 
-    const email =
-    localStorage.getItem("adminEmail");
+//     const email =
+//     localStorage.getItem("adminEmail");
 
-    if(!email){
+//     if(!email){
 
-        location.href="admin-login.html";
-        return;
+//         location.href="admin-login.html";
+//         return;
+//     }
+
+//     const q = query(
+
+//         collection(db,"admins"),
+
+//         where("email","==",email),
+
+//         limit(1)
+
+//     );
+
+//     const snap = await getDocs(q);
+
+//     if(snap.empty){
+
+//         location.href="admin-dashboard.html";
+//         return;
+
+//     }
+
+//     const admin = snap.docs[0].data();
+
+//     if(admin.role !== "SUPER_ADMIN"){
+
+//         alert(
+//             "Access Denied.\nOnly Super Admin can access this page."
+//         );
+
+//         location.href="admin-dashboard.html";
+//         return;
+
+//     }
+
+// }
+
+
+
+async function verifySuperAdmin() {
+    const email = (localStorage.getItem("adminEmail") || "")
+        .trim()
+        .toLowerCase();
+
+    if (!email) {
+        alert("Please login first.");
+        location.href = "admin-login.html";
+        return false;
     }
 
-    const q = query(
+    try {
+        // Check all admin documents to avoid selecting the wrong
+        // document when duplicate email records exist.
+        const snap = await getDocs(collection(db, "admins"));
 
-        collection(db,"admins"),
+        const matchedAdmin = snap.docs.find(docSnap => {
+            const admin = docSnap.data();
 
-        where("email","==",email),
+            return (
+                String(admin.email || "").trim().toLowerCase() === email &&
+                String(admin.role || "").trim().toUpperCase() === "SUPER_ADMIN"
+            );
+        });
 
-        limit(1)
+        if (!matchedAdmin) {
+            alert("Access Denied.\nOnly Super Admin can access this page.");
+            location.href = "admin-dashboard.html";
+            return false;
+        }
 
-    );
+        localStorage.setItem("adminRole", "SUPER_ADMIN");
 
-    const snap = await getDocs(q);
+        console.log("Super Admin verified:", email);
+        return true;
 
-    if(snap.empty){
-
-        location.href="admin-dashboard.html";
-        return;
-
+    } catch (error) {
+        console.error("Super Admin verification error:", error);
+        alert("Unable to verify Super Admin. Please try again.");
+        location.href = "admin-dashboard.html";
+        return false;
     }
-
-    const admin = snap.docs[0].data();
-
-    if(admin.role !== "SUPER_ADMIN"){
-
-        alert(
-            "Access Denied.\nOnly Super Admin can access this page."
-        );
-
-        location.href="admin-dashboard.html";
-        return;
-
-    }
-
 }
-
-
 
 
 
@@ -1112,15 +1156,24 @@ async function verifySuperAdmin(){
 
 const app = initializeApp({
 
-    apiKey:"AIzaSyBdlkwG56G7QJSWR9SI2e1LarOUxWg8lW4",
-authDomain:"jp-boys.firebaseapp.com",
-projectId:"jp-boys"
+ apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
+
+  authDomain: "vmccricketers-6fefc.firebaseapp.com",
+
+  projectId: "vmccricketers-6fefc",
+
 
 });
 
 const db = getFirestore(app);
 
-await verifySuperAdmin();
+// await verifySuperAdmin();
+
+const isSuperAdmin = await verifySuperAdmin();
+
+if (!isSuperAdmin) {
+    throw new Error("Super Admin verification failed.");
+}
 
 
 /* ===========================

@@ -420,51 +420,182 @@ import {
 
 const app = initializeApp({
 
-  apiKey: "AIzaSyBIY7j6h-3BcauIWe7hPp6Z4EpZ4vIAGlI",
+   apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
 
-  authDomain: "vmccricketers.firebaseapp.com",
+  authDomain: "vmccricketers-6fefc.firebaseapp.com",
 
-   projectId: "vmccricketers",
+  projectId: "vmccricketers-6fefc",
 });
 const db = getFirestore(app);
 
+// window.login = async function () {
+
+//     const email = document.getElementById("id").value.trim();
+//     const password = document.getElementById("pwd").value;
+
+//     if(email==="" || password===""){
+//         alert("Enter Email & Password");
+//         return;
+//     }
+
+//     const q = query(
+//         collection(db,"admins"),
+//         where("email","==",email)
+//     );
+
+//     const snap = await getDocs(q);
+
+//     if(snap.empty){
+//         alert("Organizer not found");
+//         return;
+//     }
+
+//     const admin = snap.docs[0].data();
+
+//     if(admin.password !== password){
+//         alert("Wrong Password");
+//         return;
+//     }
+
+//     // Save session
+//     localStorage.setItem("isAdmin","true");
+//     localStorage.setItem("adminEmail",admin.email);
+//     console.log("Saved Email:", localStorage.getItem("adminEmail"));
+//     localStorage.setItem("adminName",admin.name);
+
+//     // Redirect
+//     window.location.href = "admin-dashboard.html";
+
+// };
+
+
+
+// window.login = async function () {
+
+//     const email = document.getElementById("id").value.trim().toLowerCase();
+//     const password = document.getElementById("pwd").value.trim();
+
+//     if (!email || !password) {
+//         alert("Enter Email & Password");
+//         return;
+//     }
+
+//     try {
+
+//         const q = query(
+//             collection(db, "admins"),
+//             where("email", "==", email)
+//         );
+
+//         const snap = await getDocs(q);
+
+//         if (snap.empty) {
+//             alert("Organizer not found");
+//             return;
+//         }
+
+//         const adminDoc = snap.docs[0];
+//         const admin = adminDoc.data();
+
+//         // Password verification
+//         if (String(admin.password).trim() !== password) {
+//             alert("Wrong Password");
+//             return;
+//         }
+
+//         // Save login session
+//         localStorage.setItem("isAdmin", "true");
+//         localStorage.setItem("adminEmail", admin.email);
+//         localStorage.setItem("adminName", admin.name || "");
+//         localStorage.setItem("adminRole", admin.role || "ADMIN");
+//         localStorage.setItem("adminDocId", adminDoc.id);
+
+//         // Redirect
+//         if (admin.role === "SUPER_ADMIN") {
+//             window.location.href = "super-admin-dashboard.html";
+//         } else {
+//             window.location.href = "admin-dashboard.html";
+//         }
+
+//     } catch (error) {
+
+//         console.error("Login Error:", error);
+//         alert("Login failed: " + error.message);
+
+//     }
+
+// };
+
+
 window.login = async function () {
 
-    const email = document.getElementById("id").value.trim();
+    const email = document.getElementById("id").value.trim().toLowerCase();
     const password = document.getElementById("pwd").value;
 
-    if(email==="" || password===""){
+    if (!email || !password) {
         alert("Enter Email & Password");
         return;
     }
 
-    const q = query(
-        collection(db,"admins"),
-        where("email","==",email)
-    );
+    try {
 
-    const snap = await getDocs(q);
+        const q = query(
+            collection(db, "admins"),
+            where("email", "==", email)
+        );
 
-    if(snap.empty){
-        alert("Organizer not found");
-        return;
+        const snap = await getDocs(q);
+
+        console.log("Matching admin documents:", snap.size);
+
+        if (snap.empty) {
+            alert("No admin found with this email!");
+            return;
+        }
+
+        let matchedAdmin = null;
+        let matchedDocId = null;
+
+        for (const adminDoc of snap.docs) {
+
+            const admin = adminDoc.data();
+
+            console.log("Checking document:", {
+                id: adminDoc.id,
+                email: admin.email,
+                role: admin.role,
+                passwordExists: typeof admin.password === "string",
+                passwordLength: String(admin.password || "").length
+            });
+
+            if (String(admin.password ?? "") === password) {
+                matchedAdmin = admin;
+                matchedDocId = adminDoc.id;
+                break;
+            }
+        }
+
+        if (!matchedAdmin) {
+            alert("Password mismatch. Check browser console (F12) for diagnostic details.");
+            return;
+        }
+
+        localStorage.setItem("isAdmin", "true");
+        localStorage.setItem("adminEmail", matchedAdmin.email);
+        localStorage.setItem("adminName", matchedAdmin.name || "");
+        localStorage.setItem("adminRole", matchedAdmin.role || "ADMIN");
+        localStorage.setItem("adminDocId", matchedDocId);
+
+        console.log("Login successful:", matchedAdmin.role);
+
+        window.location.href = "admin-dashboard.html";
+
+    } catch (error) {
+
+        console.error("Firebase Login Error:", error);
+        alert("Login Error: " + error.message);
+
     }
-
-    const admin = snap.docs[0].data();
-
-    if(admin.password !== password){
-        alert("Wrong Password");
-        return;
-    }
-
-    // Save session
-    localStorage.setItem("isAdmin","true");
-    localStorage.setItem("adminEmail",admin.email);
-    console.log("Saved Email:", localStorage.getItem("adminEmail"));
-    localStorage.setItem("adminName",admin.name);
-
-    // Redirect
-    window.location.href = "admin-dashboard.html";
 
 };
 

@@ -1359,11 +1359,11 @@ import {
 "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
 
 const app = initializeApp({
-  apiKey: "AIzaSyBIY7j6h-3BcauIWe7hPp6Z4EpZ4vIAGlI",
+   apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
 
-  authDomain: "vmccricketers.firebaseapp.com",
+  authDomain: "vmccricketers-6fefc.firebaseapp.com",
 
-   projectId: "vmccricketers",
+  projectId: "vmccricketers-6fefc",
 
 });
 
@@ -1391,48 +1391,115 @@ window.onload = function(){
 }
 
 
+// async function checkSuperAdmin(){
+
+//     try{
+
+//         const email =
+//         localStorage.getItem("adminEmail");
+
+//         if(!email) return;
+
+//         const q = query(
+
+//             collection(db,"admins"),
+
+//             where("email","==",email),
+
+//             limit(1)
+
+//         );
+
+//         const snap = await getDocs(q);
+
+//         if(snap.empty) return;
+
+//         const admin = snap.docs[0].data();
+
+//         if(admin.role === "SUPER_ADMIN"){
+
+//             document.getElementById(
+//             "paymentApprovalCard"
+//             ).style.display="block";
+
+//         }
+
+//     }
+
+//     catch(error){
+
+//         console.log(error);
+
+//     }
+
+// }
+
+
+
 async function checkSuperAdmin(){
 
-    try{
+    const paymentCard = document.getElementById("paymentApprovalCard");
 
-        const email =
-        localStorage.getItem("adminEmail");
+    try {
 
-        if(!email) return;
+        const email = localStorage.getItem("adminEmail");
+        const role = localStorage.getItem("adminRole");
 
+        console.log("Logged in email:", email);
+        console.log("Saved role:", role);
+
+        if(!email) {
+            console.log("Admin email missing");
+            return;
+        }
+
+        // First check saved login role
+        if(role === "SUPER_ADMIN") {
+            paymentCard.style.display = "block";
+            console.log("Payment Approval enabled");
+            return;
+        }
+
+        // Verify role from Firestore
         const q = query(
-
-            collection(db,"admins"),
-
-            where("email","==",email),
-
+            collection(db, "admins"),
+            where("email", "==", email),
             limit(1)
-
         );
 
         const snap = await getDocs(q);
 
-        if(snap.empty) return;
+        if(snap.empty) {
+            console.log("Admin document not found");
+            return;
+        }
 
         const admin = snap.docs[0].data();
 
-        if(admin.role === "SUPER_ADMIN"){
+        console.log("Firestore role:", admin.role);
 
-            document.getElementById(
-            "paymentApprovalCard"
-            ).style.display="block";
+        if(admin.role === "SUPER_ADMIN") {
+
+            paymentCard.style.display = "block";
+
+            localStorage.setItem("adminRole", "SUPER_ADMIN");
+
+            console.log("Super Admin Payment Approval enabled");
+
+        } else {
+
+            paymentCard.style.display = "none";
 
         }
 
-    }
+    } catch(error) {
 
-    catch(error){
-
-        console.log(error);
+        console.error("Super Admin Check Error:", error);
 
     }
 
 }
+
 
 /* =============================
    GLOBAL REGISTRATION TOGGLE
