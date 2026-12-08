@@ -1148,19 +1148,42 @@ window.downloadAllPlayersPDF = async function() {
     const startY = 49;
 
     // LOAD VMC LOGO
-    let logoImage = null;
+    // let logoImage = null;
 
-    try {
+    // try {
 
-      logoImage = await loadImage(
-      "https://github.com/sonuvmccricketers-design/vmccricketers/blob/0d2f05e31b3cdb518da85632d56d4a2651f99c8e/assets/images/VMC%20Logo.jpeg"
-      );
+    //   logoImage = await loadImage(
+    //     // "https://sonuvmccricketers-design.github.io/vmccricketers/assets/images/vmc-logo.png"
 
-    } catch (error) {
+    //     "https://github.com/sonuvmccricketers-design/vmccricketers/blob/0d2f05e31b3cdb518da85632d56d4a2651f99c8e/assets/images/VMC%20Logo.jpeg"
+    //   );
 
-      console.warn("VMC logo could not be loaded:", error);
+    // } catch (error) {
 
-    }
+    //   console.warn("VMC logo could not be loaded:", error);
+
+    // }
+
+
+// LOAD VMC LOGO
+let logoImage = null;
+
+try {
+
+  logoImage = await loadImage(
+    "https://raw.githubusercontent.com/sonuvmccricketers-design/vmccricketers/0d2f05e31b3cdb518da85632d56d4a2651f99c8e/assets/images/VMC%20Logo.jpeg"
+  );
+
+  if (!logoImage) {
+    console.warn("VMC logo image could not be loaded.");
+  }
+
+} catch (error) {
+
+  console.error("VMC logo loading error:", error);
+
+}
+
 
     // DRAW PAGE HEADER
     function drawHeader() {
