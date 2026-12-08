@@ -617,71 +617,829 @@ window.refreshPlayers = async function() {
 };
 
 
-// DOWNLOAD ALL PLAYERS PDF
+// // DOWNLOAD ALL PLAYERS PDF
+// window.downloadAllPlayersPDF = async function() {
+
+//   try {
+
+//     const btn = document.querySelector(".download-btn");
+
+//     btn.disabled = true;
+//     btn.textContent = "Preparing PDF...";
+
+//     // Fetch ALL players for PDF
+//     const pdfSnap = await getDocs(
+//       // query(
+//       //   collection(db, "players"),
+//       //   orderBy(documentId())
+//       // )
+
+//       query(
+//   collection(db, "players"),
+//   orderBy("createdAt", "asc")
+// )
+//     );
+
+//     const allPlayers = pdfSnap.docs.map(d => d.data());
+
+//     const { jsPDF } = window.jspdf;
+
+//     const pdf = new jsPDF();
+
+//     let y = 10;
+
+//     pdf.setFontSize(16);
+//     pdf.text("Registered Players", 10, y);
+
+//     y += 10;
+
+//     for (const p of allPlayers) {
+
+//       if (y > 260) {
+//         pdf.addPage();
+//         y = 10;
+//       }
+
+//       const img = p.photo
+//         ? await loadImage(p.photo)
+//         : null;
+
+//       if (img) {
+//         pdf.addImage(img, "JPEG", 10, y, 25, 25);
+//       }
+
+//       pdf.setFontSize(11);
+
+//       pdf.text(`Name: ${p.name || ""}`, 40, y + 6);
+//       pdf.text(`Mobile: ${p.mobile || ""}`, 40, y + 12);
+//       pdf.text(`Role: ${p.role || ""}`, 40, y + 18);
+
+//       y += 34;
+
+//     }
+
+//     pdf.save("All_Registered_Players.pdf");
+
+//     btn.textContent = "⬇ Download All Players PDF";
+//     btn.disabled = false;
+
+//   } catch (error) {
+
+//     console.error("PDF error:", error);
+
+//     alert("Unable to generate PDF. Please try again.");
+
+//     const btn = document.querySelector(".download-btn");
+//     btn.textContent = "⬇ Download All Players PDF";
+//     btn.disabled = false;
+
+//   }
+
+// };
+
+
+// DOWNLOAD ALL PLAYERS PDF - VMC PREMIER LEAGUE SEASON 1
+// window.downloadAllPlayersPDF = async function() {
+
+//   const btn = document.querySelector(".download-btn");
+
+//   try {
+
+//     btn.disabled = true;
+//     btn.textContent = "Preparing PDF...";
+
+//     // FETCH ALL PLAYERS
+//     const pdfSnap = await getDocs(
+//       query(
+//         collection(db, "players"),
+//         orderBy("createdAt", "asc")
+//       )
+//     );
+
+//     const allPlayers = pdfSnap.docs.map(d => d.data());
+
+//     if (!allPlayers.length) {
+//       alert("No players found.");
+//       return;
+//     }
+
+//     const { jsPDF } = window.jspdf;
+
+//     const pdf = new jsPDF({
+//       orientation: "portrait",
+//       unit: "mm",
+//       format: "a4"
+//     });
+
+//     const pageWidth = 210;
+//     const pageHeight = 297;
+
+//     const navy = [8, 20, 48];
+//     const cardColor = [17, 37, 75];
+//     const orange = [245, 125, 32];
+//     const yellow = [255, 205, 55];
+//     const white = [255, 255, 255];
+//     const lightBlue = [190, 210, 235];
+
+//     const margin = 9;
+//     const gap = 5;
+//     const columns = 3;
+
+//     const cardWidth =
+//       (pageWidth - margin * 2 - gap * 2) / 3;
+
+//     const cardHeight = 43;
+//     const rowGap = 5;
+
+//     let startY = 49;
+//     let currentY = startY;
+
+//     // FIND EXISTING VMC LOGO ON WEBSITE
+//     // Give your logo image an alt containing "VMC"
+//     // or use a logo image URL containing "VMC".
+//     // let logoImage = null;
+
+//     // const logoElement = Array.from(document.images).find(img =>
+//     //   /vmc/i.test(img.alt || "") ||
+//     //   /vmc/i.test(img.src || "")
+//     // );
+
+//     const logoImage = await loadImage(
+//   "https://sonuvmccricketers-design.github.io/vmccricketers/images/vmc-logo.png"
+// );
+
+//     if (logoElement && logoElement.src) {
+//       try {
+//         logoImage = await loadImage(logoElement.src);
+//       } catch (e) {
+//         console.warn("VMC logo could not be loaded:", e);
+//       }
+//     }
+
+//     // DRAW PAGE HEADER
+//     async function drawHeader() {
+
+//       // NAVY BACKGROUND
+//       pdf.setFillColor(...navy);
+//       pdf.rect(0, 0, pageWidth, pageHeight, "F");
+
+//       // ORANGE HEADER BORDER
+//       pdf.setDrawColor(...orange);
+//       pdf.setLineWidth(0.8);
+//       pdf.line(8, 8, 202, 8);
+
+//       // VMC LOGO ONLY
+//       if (logoImage) {
+//         pdf.addImage(
+//           logoImage,
+//           "JPEG",
+//           10,
+//           12,
+//           23,
+//           23
+//         );
+//       }
+
+//       // MAIN HEADING
+//       pdf.setTextColor(...white);
+//       pdf.setFont("helvetica", "bold");
+//       pdf.setFontSize(17);
+
+//       pdf.text(
+//         "VMC PREMIER LEAGUE",
+//         logoImage ? 38 : pageWidth / 2,
+//         20,
+//         { align: logoImage ? "left" : "center" }
+//       );
+
+//       pdf.setFontSize(15);
+
+//       pdf.text(
+//         "SEASON 1",
+//         logoImage ? 38 : pageWidth / 2,
+//         28,
+//         { align: logoImage ? "left" : "center" }
+//       );
+
+//       // SUBTITLE
+//       pdf.setTextColor(...yellow);
+//       pdf.setFontSize(10);
+
+//       pdf.text(
+//         "PLAYER's LIST",
+//         pageWidth / 2,
+//         41,
+//         { align: "center" }
+//       );
+
+//       pdf.setDrawColor(...orange);
+//       pdf.line(8, 45, 202, 45);
+//     }
+
+//     // DRAW PLAYER CARD
+//     async function drawPlayerCard(player, index, x, y) {
+
+//       // CARD BACKGROUND
+//       pdf.setFillColor(...cardColor);
+//       pdf.setDrawColor(...orange);
+//       pdf.setLineWidth(0.5);
+
+//       pdf.roundedRect(
+//         x,
+//         y,
+//         cardWidth,
+//         cardHeight,
+//         2,
+//         2,
+//         "FD"
+//       );
+
+//       // PLAYER NUMBER BADGE
+//       pdf.setFillColor(...orange);
+
+//       pdf.roundedRect(
+//         x + 2,
+//         y + 2,
+//         12,
+//         7,
+//         1,
+//         1,
+//         "F"
+//       );
+
+//       pdf.setTextColor(20, 25, 35);
+//       pdf.setFont("helvetica", "bold");
+//       pdf.setFontSize(8);
+
+//       pdf.text(
+//         String(index + 1),
+//         x + 8,
+//         y + 7,
+//         { align: "center" }
+//       );
+
+//       // PLAYER PHOTO
+//       let photoX = x + 3;
+//       let photoY = y + 12;
+//       let photoW = 21;
+//       let photoH = 27;
+
+//       if (player.photo) {
+
+//         try {
+
+//           const img = await loadImage(player.photo);
+
+//           pdf.addImage(
+//             img,
+//             "JPEG",
+//             photoX,
+//             photoY,
+//             photoW,
+//             photoH
+//           );
+
+//         } catch (e) {
+
+//           console.warn(
+//             "Photo unavailable for:",
+//             player.name
+//           );
+
+//           pdf.setFillColor(35, 55, 90);
+//           pdf.rect(photoX, photoY, photoW, photoH, "F");
+
+//           pdf.setTextColor(...white);
+//           pdf.setFontSize(6);
+
+//           pdf.text(
+//             "NO PHOTO",
+//             photoX + photoW / 2,
+//             photoY + 14,
+//             { align: "center" }
+//           );
+//         }
+
+//       } else {
+
+//         pdf.setFillColor(35, 55, 90);
+//         pdf.rect(photoX, photoY, photoW, photoH, "F");
+
+//         pdf.setTextColor(...white);
+//         pdf.setFontSize(6);
+
+//         pdf.text(
+//           "NO PHOTO",
+//           photoX + photoW / 2,
+//           photoY + 14,
+//           { align: "center" }
+//         );
+//       }
+
+//       // PLAYER DETAILS
+//       const textX = x + 27;
+//       const textWidth = cardWidth - 29;
+
+//       let textY = y + 14;
+
+//       pdf.setTextColor(...yellow);
+//       pdf.setFont("helvetica", "bold");
+//       pdf.setFontSize(8);
+
+//       const playerName = String(
+//         player.name || "Unknown Player"
+//       );
+
+//       const nameLines = pdf.splitTextToSize(
+//         playerName,
+//         textWidth
+//       );
+
+//       pdf.text(
+//         nameLines.slice(0, 2),
+//         textX,
+//         textY
+//       );
+
+//       textY += nameLines.length > 1 ? 8 : 5;
+
+//       pdf.setTextColor(...white);
+//       pdf.setFont("helvetica", "normal");
+//       pdf.setFontSize(6.5);
+
+//       const details = [
+//         ["Mobile", player.mobile],
+//         ["Role", player.role],
+//         // ["Jersey", player.jerseySize],
+//         // ["Age", player.age],
+//         // ["Points", player.points],
+//         // ["Playing Style", player.playingStyle]
+//       ];
+
+//       for (const [label, value] of details) {
+
+//         if (
+//           value === undefined ||
+//           value === null ||
+//           value === ""
+//         ) {
+//           continue;
+//         }
+
+//         if (textY > y + cardHeight - 2) {
+//           break;
+//         }
+
+//         const detailText = label + ": " + value;
+
+//         const lines = pdf.splitTextToSize(
+//           detailText,
+//           textWidth
+//         );
+
+//         pdf.text(
+//           lines[0],
+//           textX,
+//           textY
+//         );
+
+//         textY += 4;
+//       }
+//     }
+
+//     // FIRST PAGE HEADER
+//     await drawHeader();
+
+//     // DRAW ALL PLAYERS
+//     for (let i = 0; i < allPlayers.length; i++) {
+
+//       const column = i % columns;
+
+//       if (i > 0 && column === 0) {
+
+//         currentY += cardHeight + rowGap;
+
+//       }
+
+//       // CHECK PAGE SPACE
+//       if (currentY + cardHeight > pageHeight - 9) {
+
+//         pdf.addPage();
+
+//         await drawHeader();
+
+//         currentY = startY;
+//       }
+
+//       const x =
+//         margin + column * (cardWidth + gap);
+
+//       await drawPlayerCard(
+//         allPlayers[i],
+//         i,
+//         x,
+//         currentY
+//       );
+//     }
+
+//     // FOOTER ON EVERY PAGE
+//     const totalPages = pdf.internal.getNumberOfPages();
+
+//     for (let page = 1; page <= totalPages; page++) {
+
+//       pdf.setPage(page);
+
+//       pdf.setDrawColor(...orange);
+//       pdf.line(8, 286, 202, 286);
+
+//       pdf.setTextColor(...lightBlue);
+//       pdf.setFontSize(8);
+
+//       pdf.text(
+//         "VMC PREMIER LEAGUE SEASON 1",
+//         10,
+//         292
+//       );
+
+//       pdf.text(
+//         "Page " + page + " / " + totalPages,
+//         200,
+//         292,
+//         { align: "right" }
+//       );
+//     }
+
+//     // DOWNLOAD PDF
+//     pdf.save("VMC_Premier_League_Season_1.pdf");
+
+//   } catch (error) {
+
+//     console.error("PDF error:", error);
+
+//     alert("Unable to generate PDF. Please try again.");
+
+//   } finally {
+
+//     btn.disabled = false;
+//     btn.textContent = "⬇ Download All Players PDF";
+
+//   }
+
+// };
+
+
+// DOWNLOAD ALL PLAYERS PDF - VMC PREMIER LEAGUE SEASON 1
+// 25 players per A4 page (3 columns)
+
 window.downloadAllPlayersPDF = async function() {
 
-  try {
+  const btn = document.querySelector(".download-btn");
 
-    const btn = document.querySelector(".download-btn");
+  try {
 
     btn.disabled = true;
     btn.textContent = "Preparing PDF...";
 
-    // Fetch ALL players for PDF
+    // FETCH ALL PLAYERS
     const pdfSnap = await getDocs(
-      // query(
-      //   collection(db, "players"),
-      //   orderBy(documentId())
-      // )
-
       query(
-  collection(db, "players"),
-  orderBy("createdAt", "asc")
-)
+        collection(db, "players"),
+        orderBy("createdAt", "asc")
+      )
     );
 
     const allPlayers = pdfSnap.docs.map(d => d.data());
 
+    if (!allPlayers.length) {
+      alert("No players found.");
+      return;
+    }
+
     const { jsPDF } = window.jspdf;
 
-    const pdf = new jsPDF();
+    const pdf = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4"
+    });
 
-    let y = 10;
+    const pageWidth = 210;
+    const pageHeight = 297;
 
-    pdf.setFontSize(16);
-    pdf.text("Registered Players", 10, y);
+    const navy = [8, 20, 48];
+    const cardColor = [17, 37, 75];
+    const orange = [245, 125, 32];
+    const yellow = [255, 205, 55];
+    const white = [255, 255, 255];
+    const lightBlue = [190, 210, 235];
 
-    y += 10;
+    // PDF LAYOUT SETTINGS
+    const playersPerPage = 25;
+    const columns = 3;
 
-    for (const p of allPlayers) {
+    const margin = 8;
+    const columnGap = 3;
 
-      if (y > 260) {
-        pdf.addPage();
-        y = 10;
-      }
+    const cardWidth =
+      (pageWidth - margin * 2 - columnGap * 2) / columns;
 
-      const img = p.photo
-        ? await loadImage(p.photo)
-        : null;
+    const cardHeight = 23;
+    const rowGap = 2;
+    const startY = 49;
 
-      if (img) {
-        pdf.addImage(img, "JPEG", 10, y, 25, 25);
-      }
+    // LOAD VMC LOGO
+    let logoImage = null;
 
-      pdf.setFontSize(11);
+    try {
 
-      pdf.text(`Name: ${p.name || ""}`, 40, y + 6);
-      pdf.text(`Mobile: ${p.mobile || ""}`, 40, y + 12);
-      pdf.text(`Role: ${p.role || ""}`, 40, y + 18);
+      logoImage = await loadImage(
+        "https://sonuvmccricketers-design.github.io/vmccricketers/images/vmc-logo.png"
+      );
 
-      y += 34;
+    } catch (error) {
+
+      console.warn("VMC logo could not be loaded:", error);
 
     }
 
-    pdf.save("All_Registered_Players.pdf");
+    // DRAW PAGE HEADER
+    function drawHeader() {
 
-    btn.textContent = "⬇ Download All Players PDF";
-    btn.disabled = false;
+      pdf.setFillColor(...navy);
+      pdf.rect(0, 0, pageWidth, pageHeight, "F");
+
+      pdf.setDrawColor(...orange);
+      pdf.setLineWidth(0.8);
+      pdf.line(8, 8, 202, 8);
+
+      // VMC LOGO ONLY
+      if (logoImage) {
+
+        pdf.addImage(
+          logoImage,
+          "JPEG",
+          10,
+          11,
+          21,
+          21
+        );
+
+      }
+
+      // MAIN HEADING
+      pdf.setTextColor(...white);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(15);
+
+      pdf.text(
+        "VMC PREMIER LEAGUE",
+        logoImage ? 36 : pageWidth / 2,
+        19,
+        { align: logoImage ? "left" : "center" }
+      );
+
+      pdf.setFontSize(13);
+
+      pdf.text(
+        "SEASON 1",
+        logoImage ? 36 : pageWidth / 2,
+        27,
+        { align: logoImage ? "left" : "center" }
+      );
+
+      // SUBTITLE
+      pdf.setTextColor(...yellow);
+      pdf.setFontSize(9);
+
+      pdf.text(
+        "PLAYER'S LIST",
+        pageWidth / 2,
+        40,
+        { align: "center" }
+      );
+
+      pdf.setDrawColor(...orange);
+      pdf.line(8, 45, 202, 45);
+
+    }
+
+    // DRAW PLAYER CARD
+    async function drawPlayerCard(player, index, x, y) {
+
+      // CARD BACKGROUND
+      pdf.setFillColor(...cardColor);
+      pdf.setDrawColor(...orange);
+      pdf.setLineWidth(0.35);
+
+      pdf.roundedRect(
+        x,
+        y,
+        cardWidth,
+        cardHeight,
+        1.5,
+        1.5,
+        "FD"
+      );
+
+      // PLAYER NUMBER BADGE
+      pdf.setFillColor(...yellow);
+
+      pdf.roundedRect(
+        x + 1.5,
+        y + 1.2,
+        9,
+        4.5,
+        0.8,
+        0.8,
+        "F"
+      );
+
+      pdf.setTextColor(20, 25, 35);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(6);
+
+      pdf.text(
+        String(index + 1),
+        x + 6,
+        y + 4.3,
+        { align: "center" }
+      );
+
+      // PLAYER PHOTO
+      const photoX = x + 2;
+      const photoY = y + 6.5;
+      const photoW = 15;
+      const photoH = 14.5;
+
+      let photoAdded = false;
+
+      if (player.photo) {
+
+        try {
+
+          const img = await loadImage(player.photo);
+
+          if (img) {
+
+            pdf.addImage(
+              img,
+              "JPEG",
+              photoX,
+              photoY,
+              photoW,
+              photoH
+            );
+
+            photoAdded = true;
+
+          }
+
+        } catch (error) {
+
+          console.warn(
+            "Photo unavailable for:",
+            player.name,
+            error
+          );
+
+        }
+
+      }
+
+      // NO PHOTO PLACEHOLDER
+      if (!photoAdded) {
+
+        pdf.setFillColor(35, 55, 90);
+
+        pdf.rect(
+          photoX,
+          photoY,
+          photoW,
+          photoH,
+          "F"
+        );
+
+        pdf.setTextColor(...white);
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(4.5);
+
+        pdf.text(
+          "NO PHOTO",
+          photoX + photoW / 2,
+          photoY + 8,
+          { align: "center" }
+        );
+
+      }
+
+      // PLAYER DETAILS
+      const textX = x + 19;
+      const textWidth = cardWidth - 21;
+
+      const playerName = String(
+        player.name || "Unknown Player"
+      );
+
+      pdf.setTextColor(...yellow);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(6.5);
+
+      const nameLines = pdf.splitTextToSize(
+        playerName,
+        textWidth
+      );
+
+      pdf.text(
+        nameLines.slice(0, 2),
+        textX,
+        y + 9
+      );
+
+      pdf.setTextColor(...white);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(5.5);
+
+      pdf.text(
+        "Mobile: " + String(player.mobile || "-"),
+        textX,
+        y + 14.5,
+        { maxWidth: textWidth }
+      );
+
+      pdf.text(
+        "Role: " + String(player.role || "-"),
+        textX,
+        y + 19,
+        { maxWidth: textWidth }
+      );
+
+    }
+
+    // DRAW ALL PLAYERS
+    for (let i = 0; i < allPlayers.length; i++) {
+
+      const pagePosition = i % playersPerPage;
+
+      // NEW PAGE AFTER EVERY 25 PLAYERS
+      if (pagePosition === 0) {
+
+        if (i > 0) {
+          pdf.addPage();
+        }
+
+        drawHeader();
+
+      }
+
+      const row = Math.floor(pagePosition / columns);
+      const column = pagePosition % columns;
+
+      const x =
+        margin + column * (cardWidth + columnGap);
+
+      const y =
+        startY + row * (cardHeight + rowGap);
+
+      await drawPlayerCard(
+        allPlayers[i],
+        i,
+        x,
+        y
+      );
+
+    }
+
+    // FOOTER ON EVERY PAGE
+    const totalPages = pdf.internal.getNumberOfPages();
+
+    for (let page = 1; page <= totalPages; page++) {
+
+      pdf.setPage(page);
+
+      pdf.setDrawColor(...orange);
+      pdf.line(8, 286, 202, 286);
+
+      pdf.setTextColor(...lightBlue);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+
+      pdf.text(
+        "VMC PREMIER LEAGUE SEASON 1",
+        10,
+        292
+      );
+
+      pdf.text(
+        "Page " + page + " / " + totalPages,
+        200,
+        292,
+        { align: "right" }
+      );
+
+    }
+
+    // DOWNLOAD PDF
+    pdf.save("VMC_Premier_League_Season_1.pdf");
 
   } catch (error) {
 
@@ -689,13 +1447,15 @@ window.downloadAllPlayersPDF = async function() {
 
     alert("Unable to generate PDF. Please try again.");
 
-    const btn = document.querySelector(".download-btn");
-    btn.textContent = "⬇ Download All Players PDF";
+  } finally {
+
     btn.disabled = false;
+    btn.textContent = "⬇ Download All Players PDF";
 
   }
 
 };
+
 
 
 // LOAD PDF IMAGE
