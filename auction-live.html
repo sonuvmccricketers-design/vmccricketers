@@ -162,7 +162,7 @@ header h2{
   font-size:14px;
 }
 
-/* 14 PLAYER STATUS - DISPLAY ONLY */
+/* 14 PLAYER STATUS */
 .capacity-status{
   display:inline-block;
   margin-top:6px;
@@ -447,16 +447,11 @@ const db = getFirestore(app);
    SETTINGS
 ===================================== */
 
-// 14 is only a display target.
-// It does NOT restrict player movement.
 const TEAM_SIZE = 14;
 
-// PDF settings
 const PDF_PLAYERS_PER_PAGE = 25;
 const PDF_COLUMNS = 3;
 
-// JP / VMC logo path
-// This path is relative to teams.html
 const PDF_LOGO_URL = "assets/images/VMC%20Logo.jpeg";
 
 
@@ -470,11 +465,13 @@ const adminLabel = document.getElementById("adminLabel");
 
 
 /* =====================================
-   LOCAL STORAGE ADMIN LOGIN
+   ADMIN LOGIN CHECK
 ===================================== */
 
 function isAdmin(){
+
   return localStorage.getItem("isAdmin") === "true";
+
 }
 
 function updateAdminDisplay(){
@@ -492,46 +489,57 @@ function updateAdminDisplay(){
 ===================================== */
 
 const TEAMS = [
+
   {
     name:"Fiza Tuskers",
     logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865312/fiza.jpg"
   },
+
   {
     name:"Jupiter",
     logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865309/Jupiter.jpg"
   },
+
   {
     name:"Emerging",
     logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/emerging1.jpg"
   },
+
   {
     name:"Muuscle Sense",
     logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/muuscle.jpg"
   },
+
   {
     name:"Muskan XI",
     logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795612507/Muskan.jpg"
   },
+
   {
     name:"SR Kings",
     logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/SR_Kings.jpg"
   },
+
   {
     name:"Royal Challangers",
     logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/RC.jpg"
   },
+
   {
     name:"Ryan Cricketers",
     logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/Ryan.jpg"
   },
+
   {
     name:"MSK",
     logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215925/Msk.jpg"
   },
+
   {
     name:"Mahima XI",
     logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796218572/Mahima_Team_logo.jpg"
   }
+
 ];
 
 
@@ -540,6 +548,7 @@ const TEAMS = [
 ===================================== */
 
 let soldPlayers = [];
+
 let teamBalances = {};
 
 let playersLoaded = false;
@@ -551,7 +560,9 @@ let teamsLoaded = false;
 ===================================== */
 
 function normalizeName(name){
+
   return String(name || "").trim().toLowerCase();
+
 }
 
 function optimizeImage(url){
@@ -663,6 +674,7 @@ function renderTeams(){
     `;
 
     return;
+
   }
 
   const admin = isAdmin();
@@ -691,9 +703,6 @@ function renderTeams(){
 
         if(admin){
 
-          // Admin can move players to ANY other team.
-          // No minimum or maximum team size restriction.
-
           const availableDestinations = TEAMS.filter(destination =>
             normalizeName(destination.name) !== normalizeName(team.name)
           );
@@ -720,13 +729,17 @@ function renderTeams(){
 
         return `
           <li class="player-item">
+
             <div class="player-details">
               <span>${escapeHTML(player.name || "Unnamed Player")}</span>
+
               <span class="player-price">
                 ${formatMoney(player.soldAmount || 0)}
               </span>
             </div>
+
             ${moveHTML}
+
           </li>
         `;
 
@@ -762,7 +775,9 @@ function renderTeams(){
 
               <div class="team-stats">
                 Players:
-                <span class="player-count">${playerCount} / ${TEAM_SIZE}</span>
+                <span class="player-count">
+                  ${playerCount} / ${TEAM_SIZE}
+                </span>
               </div>
 
               ${getCapacityHTML(playerCount)}
@@ -772,27 +787,39 @@ function renderTeams(){
           </div>
 
           <div class="team-balance">
+
             <div class="balance-label">BALANCE</div>
+
             ${balanceHTML}
+
           </div>
 
         </div>
 
-        <div class="team-actions">
-          <button
-            type="button"
-            class="pdf-button"
-            data-team="${escapeHTML(team.name)}"
-          >
-            ↓ Download PDF
-          </button>
-        </div>
+        ${admin ? `
+          <div class="team-actions">
+
+            <button
+              type="button"
+              class="pdf-button"
+              data-team="${escapeHTML(team.name)}"
+            >
+              ↓ Download PDF
+            </button>
+
+          </div>
+        ` : ""}
 
         <details class="roster">
-          <summary>View Players (${playerCount})</summary>
+
+          <summary>
+            View Players (${playerCount})
+          </summary>
+
           <ul class="player-list">
             ${playerListHTML}
           </ul>
+
         </details>
 
       </div>
@@ -812,8 +839,10 @@ function loadImageAsBase64(url){
   return new Promise((resolve,reject) => {
 
     if(!url){
+
       reject(new Error("No image URL"));
       return;
+
     }
 
     const img = new Image();
@@ -843,7 +872,11 @@ function loadImageAsBase64(url){
 
     };
 
-    img.onerror = () => reject(new Error("Image could not be loaded"));
+    img.onerror = () => {
+
+      reject(new Error("Image could not be loaded"));
+
+    };
 
     img.src = url;
 
@@ -864,11 +897,21 @@ async function addPDFLogo(pdf){
 
     const logoData = await loadImageAsBase64(PDF_LOGO_URL);
 
-    pdf.addImage(logoData,"JPEG",10,7,20,20);
+    pdf.addImage(
+      logoData,
+      "JPEG",
+      10,
+      7,
+      20,
+      20
+    );
 
   }catch(error){
 
-    console.warn("PDF logo could not be loaded:",error);
+    console.warn(
+      "PDF logo could not be loaded:",
+      error
+    );
 
   }
 
@@ -884,20 +927,32 @@ async function createPDFHeader(pdf,teamName,pageNumber,totalPages){
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
 
-  // Dark navy background
   pdf.setFillColor(12,35,68);
-  pdf.rect(0,0,pageWidth,pageHeight,"F");
 
-  // Orange top border
+  pdf.rect(
+    0,
+    0,
+    pageWidth,
+    pageHeight,
+    "F"
+  );
+
   pdf.setFillColor(238,133,49);
-  pdf.rect(0,0,pageWidth,3,"F");
 
-  // VMC logo
+  pdf.rect(
+    0,
+    0,
+    pageWidth,
+    3,
+    "F"
+  );
+
   await addPDFLogo(pdf);
 
-  // Main heading
   pdf.setTextColor(255,255,255);
+
   pdf.setFont("helvetica","bold");
+
   pdf.setFontSize(17);
 
   pdf.text(
@@ -907,8 +962,8 @@ async function createPDFHeader(pdf,teamName,pageNumber,totalPages){
     {align:"center"}
   );
 
-  // Subtitle
   pdf.setTextColor(255,204,92);
+
   pdf.setFontSize(9);
 
   pdf.text(
@@ -918,8 +973,8 @@ async function createPDFHeader(pdf,teamName,pageNumber,totalPages){
     {align:"center"}
   );
 
-  // Team name
   pdf.setTextColor(255,255,255);
+
   pdf.setFontSize(13);
 
   pdf.text(
@@ -929,13 +984,19 @@ async function createPDFHeader(pdf,teamName,pageNumber,totalPages){
     {align:"center"}
   );
 
-  // Orange divider
   pdf.setDrawColor(238,133,49);
-  pdf.setLineWidth(0.6);
-  pdf.line(10,37,pageWidth-10,37);
 
-  // Footer
+  pdf.setLineWidth(0.6);
+
+  pdf.line(
+    10,
+    37,
+    pageWidth-10,
+    37
+  );
+
   pdf.setTextColor(210,224,241);
+
   pdf.setFontSize(8);
 
   pdf.text(
@@ -961,9 +1022,10 @@ async function createPDFHeader(pdf,teamName,pageNumber,totalPages){
 
 async function addPlayerCard(pdf,player,index,x,y,cardWidth,cardHeight){
 
-  // Card background and border
   pdf.setFillColor(24,54,91);
+
   pdf.setDrawColor(235,132,48);
+
   pdf.setLineWidth(0.45);
 
   pdf.roundedRect(
@@ -976,7 +1038,6 @@ async function addPlayerCard(pdf,player,index,x,y,cardWidth,cardHeight){
     "FD"
   );
 
-  // Yellow player number
   pdf.setFillColor(255,198,55);
 
   pdf.circle(
@@ -987,7 +1048,9 @@ async function addPlayerCard(pdf,player,index,x,y,cardWidth,cardHeight){
   );
 
   pdf.setTextColor(20,39,65);
+
   pdf.setFont("helvetica","bold");
+
   pdf.setFontSize(7);
 
   pdf.text(
@@ -997,7 +1060,6 @@ async function addPlayerCard(pdf,player,index,x,y,cardWidth,cardHeight){
     {align:"center"}
   );
 
-  // Player photograph
   let photoLoaded = false;
 
   if(player.photo){
@@ -1029,7 +1091,6 @@ async function addPlayerCard(pdf,player,index,x,y,cardWidth,cardHeight){
 
   }
 
-  // Photo placeholder
   if(!photoLoaded){
 
     pdf.setFillColor(45,83,123);
@@ -1045,6 +1106,7 @@ async function addPlayerCard(pdf,player,index,x,y,cardWidth,cardHeight){
     );
 
     pdf.setTextColor(220,235,250);
+
     pdf.setFontSize(5.5);
 
     pdf.text(
@@ -1056,9 +1118,10 @@ async function addPlayerCard(pdf,player,index,x,y,cardWidth,cardHeight){
 
   }
 
-  // Player name
   pdf.setTextColor(255,255,255);
+
   pdf.setFont("helvetica","bold");
+
   pdf.setFontSize(8);
 
   const playerName = String(player.name || "Unnamed Player");
@@ -1074,22 +1137,27 @@ async function addPlayerCard(pdf,player,index,x,y,cardWidth,cardHeight){
     y+6
   );
 
-  // Player role
   pdf.setTextColor(190,214,239);
+
   pdf.setFont("helvetica","normal");
+
   pdf.setFontSize(6.5);
 
   const role = String(player.role || "Player");
 
   pdf.text(
-    pdf.splitTextToSize(role,cardWidth-22).slice(0,1),
+    pdf.splitTextToSize(
+      role,
+      cardWidth-22
+    ).slice(0,1),
     x+20,
     y+14
   );
 
-  // Sold amount
   pdf.setTextColor(255,204,92);
+
   pdf.setFont("helvetica","bold");
+
   pdf.setFontSize(7);
 
   pdf.text(
@@ -1103,17 +1171,32 @@ async function addPlayerCard(pdf,player,index,x,y,cardWidth,cardHeight){
 
 /* =====================================
    DOWNLOAD TEAM PDF
+   ADMIN ONLY
 ===================================== */
 
 async function downloadTeamPDF(teamName,button){
+
+  // SECURITY CHECK
+  if(!isAdmin()){
+
+    alert("Only admin can download team PDFs ❌");
+
+    renderTeams();
+
+    return;
+
+  }
 
   const team = TEAMS.find(t =>
     normalizeName(t.name) === normalizeName(teamName)
   );
 
   if(!team){
+
     alert("Team not found ❌");
+
     return;
+
   }
 
   const teamPlayers = getTeamPlayers(team.name)
@@ -1122,13 +1205,19 @@ async function downloadTeamPDF(teamName,button){
     );
 
   if(!teamPlayers.length){
+
     alert("No players available in " + team.name);
+
     return;
+
   }
 
   if(!window.jspdf || !window.jspdf.jsPDF){
+
     alert("PDF library is not loaded. Please refresh the page.");
+
     return;
+
   }
 
   const originalText = button.textContent;
@@ -1136,26 +1225,32 @@ async function downloadTeamPDF(teamName,button){
   try{
 
     button.disabled = true;
+
     button.textContent = "Preparing...";
 
     const {jsPDF} = window.jspdf;
 
     const pdf = new jsPDF({
+
       orientation:"portrait",
       unit:"mm",
       format:"a4"
+
     });
 
     const pageWidth = pdf.internal.pageSize.getWidth();
 
     const margin = 10;
+
     const gap = 4;
 
     const cardWidth =
       (pageWidth - margin*2 - gap*(PDF_COLUMNS-1)) / PDF_COLUMNS;
 
     const cardHeight = 23;
+
     const rowGap = 3;
+
     const startY = 42;
 
     const totalPages = Math.ceil(
@@ -1167,7 +1262,9 @@ async function downloadTeamPDF(teamName,button){
     for(let pageIndex=0;pageIndex<totalPages;pageIndex++){
 
       if(pageIndex > 0){
+
         pdf.addPage();
+
       }
 
       await createPDFHeader(
@@ -1191,9 +1288,11 @@ async function downloadTeamPDF(teamName,button){
         globalNumber++;
 
         const column = i % PDF_COLUMNS;
+
         const row = Math.floor(i / PDF_COLUMNS);
 
         const x = margin + column*(cardWidth+gap);
+
         const y = startY + row*(cardHeight+rowGap);
 
         await addPlayerCard(
@@ -1207,6 +1306,15 @@ async function downloadTeamPDF(teamName,button){
         );
 
       }
+
+    }
+
+    // CHECK ADMIN AGAIN BEFORE SAVING
+    if(!isAdmin()){
+
+      alert("Admin session expired. PDF download cancelled.");
+
+      return;
 
     }
 
@@ -1227,6 +1335,7 @@ async function downloadTeamPDF(teamName,button){
   }finally{
 
     button.disabled = false;
+
     button.textContent = originalText;
 
   }
@@ -1236,6 +1345,7 @@ async function downloadTeamPDF(teamName,button){
 
 /* =====================================
    TEAM PDF BUTTON EVENT
+   ADMIN ONLY
 ===================================== */
 
 teamsDiv.addEventListener("click",async event => {
@@ -1243,6 +1353,16 @@ teamsDiv.addEventListener("click",async event => {
   const button = event.target.closest(".pdf-button");
 
   if(!button) return;
+
+  if(!isAdmin()){
+
+    alert("Only admin can download team PDFs ❌");
+
+    renderTeams();
+
+    return;
+
+  }
 
   const teamName = button.dataset.team;
 
@@ -1260,9 +1380,13 @@ async function movePlayer(playerId,newTeam){
   if(!newTeam) return;
 
   if(!isAdmin()){
+
     alert("Not authorized ❌");
+
     renderTeams();
+
     return;
+
   }
 
   const destination = TEAMS.find(team =>
@@ -1270,21 +1394,26 @@ async function movePlayer(playerId,newTeam){
   );
 
   if(!destination){
+
     alert("Invalid destination team ❌");
+
     renderTeams();
+
     return;
+
   }
 
   try{
 
     errorDiv.textContent = "";
 
-    // Fetch latest player data
     const snapshot = await getDocs(collection(db,"players"));
 
     const allPlayers = snapshot.docs.map(d => ({
+
       id:d.id,
       ...d.data()
+
     }));
 
     const selectedPlayer = allPlayers.find(p =>
@@ -1292,23 +1421,29 @@ async function movePlayer(playerId,newTeam){
     );
 
     if(!selectedPlayer || selectedPlayer.sold !== true){
+
       alert("Player not found or player is not sold ❌");
+
       renderTeams();
+
       return;
+
     }
 
     const sourceTeam = selectedPlayer.soldTeam;
 
     if(normalizeName(sourceTeam) === normalizeName(destination.name)){
+
       alert("Player is already in this team");
+
       renderTeams();
+
       return;
+
     }
 
-    // No minimum or maximum player restriction.
-    // Admin can move players at any time.
-
     const confirmMove = confirm(
+
       "Move " +
       (selectedPlayer.name || "this player") +
       " from " +
@@ -1316,20 +1451,27 @@ async function movePlayer(playerId,newTeam){
       " to " +
       destination.name +
       "?"
+
     );
 
     if(!confirmMove){
+
       renderTeams();
+
       return;
+
     }
 
     if(!isAdmin()){
+
       alert("Admin session expired ❌");
+
       renderTeams();
+
       return;
+
     }
 
-    // Update Firestore
     await updateDoc(
       doc(db,"players",playerId),
       {
@@ -1338,9 +1480,11 @@ async function movePlayer(playerId,newTeam){
     );
 
     alert(
+
       "✅ Player moved successfully!\n\n" +
       "Player: " + (selectedPlayer.name || "Unnamed Player") +
       "\nNew Team: " + destination.name
+
     );
 
   }catch(error){
@@ -1367,7 +1511,18 @@ teamsDiv.addEventListener("change",async event => {
 
   if(!select) return;
 
+  if(!isAdmin()){
+
+    alert("Only admin can move players ❌");
+
+    renderTeams();
+
+    return;
+
+  }
+
   const playerId = select.dataset.playerId;
+
   const newTeam = select.value;
 
   if(!newTeam) return;
@@ -1389,13 +1544,18 @@ onSnapshot(
   snapshot => {
 
     soldPlayers = snapshot.docs
+
       .map(d => ({
+
         id:d.id,
         ...d.data()
+
       }))
+
       .filter(p => p.sold === true);
 
     playersLoaded = true;
+
     errorDiv.textContent = "";
 
     renderTeams();
@@ -1410,6 +1570,7 @@ onSnapshot(
       "Unable to load player counts. Check Firebase permissions.";
 
   }
+
 );
 
 
@@ -1427,6 +1588,7 @@ onSnapshot(
     snapshot.forEach(d => {
 
       const data = d.data();
+
       const teamName = normalizeName(d.id);
 
       if(
@@ -1434,12 +1596,15 @@ onSnapshot(
         data.money !== null &&
         Number.isFinite(Number(data.money))
       ){
+
         teamBalances[teamName] = Number(data.money);
+
       }
 
     });
 
     teamsLoaded = true;
+
     renderTeams();
 
   },
@@ -1452,6 +1617,7 @@ onSnapshot(
       "Unable to load team balances. Check Firebase permissions.";
 
   }
+
 );
 
 
@@ -1464,7 +1630,9 @@ updateAdminDisplay();
 window.addEventListener("storage",event => {
 
   if(event.key === "isAdmin"){
+
     updateAdminDisplay();
+
   }
 
 });
