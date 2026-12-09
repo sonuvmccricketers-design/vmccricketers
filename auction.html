@@ -9,359 +9,65 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Segoe UI, sans-serif;
-}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;background:#0b1c2d;color:#fff}
+main{flex:1}
+header{position:sticky;top:0;z-index:1000;background:linear-gradient(90deg,#1e3c72,#2a5298);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:18px;font-weight:bold}
+.nav-btn{background:#ffeb3b;color:#000;padding:6px 14px;border-radius:20px;font-weight:600;text-decoration:none}
+.auction-info{text-align:center;padding:16px}
+.toggle{margin-top:10px;padding:8px 18px;border-radius:20px;border:none;cursor:pointer;font-weight:bold}
+.on{background:#1fa463;color:white}
+.off{background:#d9534f;color:white}
+#playersRemaining{margin:0 0 12px;text-align:center;font-weight:bold;color:#ffd700}
 
-body {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    background: #0b1c2d;
-    color: #fff;
-}
+.player-card{margin:16px;padding:18px;border-radius:16px;background:linear-gradient(135deg,#102840,#163c5c);border:2px solid #315a7d;box-shadow:0 8px 25px rgba(0,0,0,.3)}
+.player-auction-layout{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;gap:12px}
+.price-panel{text-align:center;padding:12px 5px;border-radius:12px;background:#0b2035;min-width:0}
+.price-label{font-size:13px;color:#b8d8ef;font-weight:bold;margin-bottom:8px}
+.base-price{color:#ffd700;font-size:clamp(17px,3vw,25px);font-weight:bold;overflow-wrap:anywhere}
+.current-price{color:#ffd700;font-size:clamp(19px,3.5vw,29px);font-weight:bold;overflow-wrap:anywhere}
+.bid-controls{display:flex;justify-content:center;gap:7px;margin-top:12px}
+.bid-change{width:38px;height:38px;border:none;border-radius:9px;font-size:25px;font-weight:bold;cursor:pointer;background:#ffd700;color:#000}
+.bid-change:active{transform:scale(.94)}
+.bid-change:disabled{opacity:.4;cursor:not-allowed}
+.player-middle{text-align:center;min-width:0}
+.player-photo{width:100%;max-width:165px;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:#fff;border:3px solid #ffd700;display:block;margin:0 auto 12px}
+.player-name{font-size:19px;font-weight:bold;color:#fff;overflow-wrap:anywhere}
+.player-detail{color:#c8dceb;font-size:13px;margin-top:5px;overflow-wrap:anywhere}
+.available{border-color:#1fa463}
+.sold{border-color:#ffd700}
+.unsold{border-color:#d9534f}
+.player-status{text-align:center;font-weight:bold;margin-bottom:12px;color:#ffd700}
 
-main {
-    flex: 1;
-}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 16px 20px}
+.controls select,.controls button{padding:11px 14px;border-radius:8px;border:none;font-weight:bold}
+.controls select{min-width:180px}
+.bid-btn{background:#1fa463;color:white;cursor:pointer}
+.skip-btn{background:#d9534f;color:white;cursor:pointer}
+.controls button:disabled{opacity:.5;cursor:not-allowed}
+.teams{padding:16px;display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:768px){.teams{grid-template-columns:repeat(2,1fr)}}
+.team{background:linear-gradient(135deg,#0f2a44,#123b5e);border-radius:14px;padding:14px;border:1px solid #315a7d}
+.team-top{display:flex;gap:12px;align-items:center}
+.team-logo{width:50px;height:50px;border-radius:8px;background:#fff;object-fit:contain}
+.team-money{color:#ffd700;font-weight:bold;margin-top:4px}
+.team ul{margin-top:12px;font-size:14px;padding-left:18px}
+.team li{margin-bottom:10px;overflow-wrap:anywhere}
+.correct-btn{margin-left:8px;padding:5px 9px;border:none;border-radius:6px;background:#ffeb3b;color:#000;font-weight:bold;cursor:pointer}
+.pdf-btn{margin-top:10px;padding:8px;border:none;border-radius:8px;background:#ffd700;font-weight:bold;cursor:pointer}
+footer{background:linear-gradient(90deg,#1e3c72,#2a5298);text-align:center;padding:12px;font-size:14px}
 
-header {
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    background: linear-gradient(90deg,#1e3c72,#2a5298);
-    padding: 12px 16px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.brand {
-    font-size: 18px;
-    font-weight: bold;
-}
-
-.nav-btn {
-    background: #ffeb3b;
-    color: #000;
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.auction-info {
-    text-align: center;
-    padding: 16px;
-}
-
-.toggle {
-    margin-top: 10px;
-    padding: 8px 18px;
-    border-radius: 20px;
-    border: none;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-.on {
-    background: #1fa463;
-    color: white;
-}
-
-.off {
-    background: #d9534f;
-    color: white;
-}
-
-#playersRemaining {
-    margin: 0 0 12px;
-    text-align: center;
-    font-weight: bold;
-    color: #ffd700;
-}
-
-/* SINGLE PLAYER AUCTION BOX */
-
-.player-card {
-    margin: 16px;
-    padding: 18px;
-    border-radius: 16px;
-    background: linear-gradient(135deg,#102840,#163c5c);
-    border: 2px solid #315a7d;
-    box-shadow: 0 8px 25px rgba(0,0,0,.3);
-}
-
-.player-auction-layout {
-    display: grid;
-    grid-template-columns: 1fr 1.3fr 1fr;
-    align-items: center;
-    gap: 12px;
-}
-
-.price-panel {
-    text-align: center;
-    padding: 12px 5px;
-    border-radius: 12px;
-    background: #0b2035;
-    min-width: 0;
-}
-
-.price-label {
-    font-size: 13px;
-    color: #b8d8ef;
-    font-weight: bold;
-    margin-bottom: 8px;
-}
-
-.base-price {
-    color: #ffd700;
-    font-size: clamp(17px,3vw,25px);
-    font-weight: bold;
-    overflow-wrap: anywhere;
-}
-
-.current-price {
-    color: #ffd700;
-    font-size: clamp(19px,3.5vw,29px);
-    font-weight: bold;
-    overflow-wrap: anywhere;
-}
-
-.bid-controls {
-    display: flex;
-    justify-content: center;
-    gap: 7px;
-    margin-top: 12px;
-}
-
-.bid-change {
-    width: 38px;
-    height: 38px;
-    border: none;
-    border-radius: 9px;
-    font-size: 25px;
-    font-weight: bold;
-    cursor: pointer;
-    background: #ffd700;
-    color: #000;
-}
-
-.bid-change:active {
-    transform: scale(.94);
-}
-
-.bid-change:disabled {
-    opacity: .4;
-    cursor: not-allowed;
-}
-
-.player-middle {
-    text-align: center;
-    min-width: 0;
-}
-
-.player-photo {
-    width: 100%;
-    max-width: 165px;
-    aspect-ratio: 1 / 1;
-    object-fit: cover;
-    border-radius: 12px;
-    background: #fff;
-    border: 3px solid #ffd700;
-    display: block;
-    margin: 0 auto 12px;
-}
-
-.player-name {
-    font-size: 19px;
-    font-weight: bold;
-    color: #fff;
-    overflow-wrap: anywhere;
-}
-
-.player-detail {
-    color: #c8dceb;
-    font-size: 13px;
-    margin-top: 5px;
-    overflow-wrap: anywhere;
-}
-
-.available {
-    border-color: #1fa463;
-}
-
-.sold {
-    border-color: #ffd700;
-}
-
-.unsold {
-    border-color: #d9534f;
-}
-
-.player-status {
-    text-align: center;
-    font-weight: bold;
-    margin-bottom: 12px;
-    color: #ffd700;
-}
-
-/* AUCTION ACTIONS */
-
-.controls {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin: 14px 16px 20px;
-}
-
-.controls select,
-.controls button {
-    padding: 11px 14px;
-    border-radius: 8px;
-    border: none;
-    font-weight: bold;
-}
-
-.controls select {
-    min-width: 180px;
-}
-
-.bid-btn {
-    background: #1fa463;
-    color: white;
-    cursor: pointer;
-}
-
-.skip-btn {
-    background: #d9534f;
-    color: white;
-    cursor: pointer;
-}
-
-.teams {
-    padding: 16px;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
-}
-
-@media(min-width:768px) {
-    .teams {
-        grid-template-columns: repeat(2,1fr);
-    }
-}
-
-.team {
-    background: linear-gradient(135deg,#0f2a44,#123b5e);
-    border-radius: 14px;
-    padding: 14px;
-    border: 1px solid #315a7d;
-}
-
-.team-top {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-}
-
-.team-logo {
-    width: 50px;
-    height: 50px;
-    border-radius: 8px;
-    background: #fff;
-    object-fit: contain;
-}
-
-.team-money {
-    color: #ffd700;
-    font-weight: bold;
-    margin-top: 4px;
-}
-
-.team ul {
-    margin-top: 12px;
-    font-size: 14px;
-    padding-left: 18px;
-}
-
-.team li {
-    margin-bottom: 10px;
-    overflow-wrap: anywhere;
-}
-
-.correct-btn {
-    margin-left: 8px;
-    padding: 5px 9px;
-    border: none;
-    border-radius: 6px;
-    background: #ffeb3b;
-    color: #000;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.pdf-btn {
-    margin-top: 10px;
-    padding: 8px;
-    border: none;
-    border-radius: 8px;
-    background: #ffd700;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-footer {
-    background: linear-gradient(90deg,#1e3c72,#2a5298);
-    text-align: center;
-    padding: 12px;
-    font-size: 14px;
-}
-
-@media(max-width:480px) {
-    .player-card {
-        margin: 10px;
-        padding: 10px;
-    }
-
-    .player-auction-layout {
-        grid-template-columns: .9fr 1.2fr .9fr;
-        gap: 6px;
-    }
-
-    .price-panel {
-        padding: 9px 3px;
-    }
-
-    .price-label {
-        font-size: 11px;
-    }
-
-    .player-photo {
-        max-width: 125px;
-    }
-
-    .player-name {
-        font-size: 15px;
-    }
-
-    .player-detail {
-        font-size: 11px;
-    }
-
-    .bid-change {
-        width: 32px;
-        height: 34px;
-        font-size: 21px;
-    }
-
-    .controls select {
-        width: 100%;
-    }
+@media(max-width:480px){
+.player-card{margin:10px;padding:10px}
+.player-auction-layout{grid-template-columns:.9fr 1.2fr .9fr;gap:6px}
+.price-panel{padding:9px 3px}
+.price-label{font-size:11px}
+.player-photo{max-width:125px}
+.player-name{font-size:15px}
+.player-detail{font-size:11px}
+.bid-change{width:32px;height:34px;font-size:21px}
+.controls select{width:100%}
 }
 </style>
 </head>
@@ -377,19 +83,17 @@ footer {
 
 <div class="auction-info">
     <h2>Season 1 – Live Auction</h2>
-    <button id="toggleBtn" class="toggle off" onclick="toggleAuction()">
-        Auction OFF
-    </button>
+    <button id="toggleBtn" class="toggle off" onclick="toggleAuction()">Auction OFF</button>
 </div>
 
 <p id="playersRemaining">Players Remaining: 0</p>
 
-<!-- ONE SINGLE PLAYER BOX -->
 <div class="player-card" id="playerCard">
     <h3 style="text-align:center;">Auction Not Started</h3>
 </div>
 
 <div class="controls">
+
     <select id="teamSelect">
         <option value="">Select Team</option>
     </select>
@@ -401,6 +105,7 @@ footer {
     <button class="skip-btn" onclick="skipPlayer()">
         UNSOLD
     </button>
+
 </div>
 
 <div class="teams" id="teams"></div>
@@ -411,10 +116,9 @@ footer {
 🏏 VMC Cricketer's © 2026 | Developed By KBU Software Pvt Ltd.
 </footer>
 
-
 <script type="module">
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
 
 import {
     getFirestore,
@@ -423,15 +127,15 @@ import {
     where,
     onSnapshot,
     doc,
-    updateDoc,
     getDoc,
-    setDoc,
     runTransaction,
     getDocs
 } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
 
-import { getAuth, onAuthStateChanged }
-from "https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js";
+import {
+    getAuth,
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js";
 
 
 /* =====================================
@@ -472,15 +176,19 @@ let isAdmin = localStorage.getItem("isAdmin") === "true";
 onAuthStateChanged(auth, async user => {
 
     if (user) {
+
         try {
-            const snap = await getDoc(doc(db, "users", user.uid));
+
+            const snap = await getDoc(doc(db,"users",user.uid));
 
             if (snap.exists() && snap.data().role === "admin") {
                 isAdmin = true;
             }
-        } catch (error) {
-            console.error("Admin check error:", error);
+
+        } catch(error) {
+            console.error("Admin check error:",error);
         }
+
     }
 
 });
@@ -493,73 +201,64 @@ onAuthStateChanged(auth, async user => {
 let teams = [
 
     {
-        name: "Fiza Tuskers",
-        money: 100000,
-        players: [],
-        logo: "https://res.cloudinary.com/fi6fur5n/image/upload/v1795865312/fiza.jpg"
+        name:"Fiza Tuskers",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865312/fiza.jpg"
     },
-
     {
-        name: "Jupiter",
-        money: 100000,
-        players: [],
-        logo: "https://res.cloudinary.com/fi6fur5n/image/upload/v1795865309/Jupiter.jpg"
+        name:"Jupiter",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865309/Jupiter.jpg"
     },
-
     {
-        name: "Emerging",
-        money: 100000,
-        players: [],
-        logo: "https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/emerging1.jpg"
+        name:"Emerging",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/emerging1.jpg"
     },
-
     {
-        name: "Muuscle Sense",
-        money: 100000,
-        players: [],
-        logo: "https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/muuscle.jpg"
+        name:"Muuscle Sense",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/muuscle.jpg"
     },
-
     {
-        name: "Muskan XI",
-        money: 100000,
-        players: [],
-        logo: "https://res.cloudinary.com/fi6fur5n/image/upload/v1795612507/Muskan.jpg"
+        name:"Muskan XI",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795612507/Muskan.jpg"
     },
-
     {
-        name: "SR Kings",
-        money: 100000,
-        players: [],
-        logo: "https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/SR_Kings.jpg"
+        name:"SR Kings",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/SR_Kings.jpg"
     },
-
     {
-        name: "Royal Challangers",
-        money: 100000,
-        players: [],
-        logo: "https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/RC.jpg"
+        name:"Royal Challangers",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/RC.jpg"
     },
-
     {
-        name: "Ryan Cricketers",
-        money: 100000,
-        players: [],
-        logo: "https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/Ryan.jpg"
+        name:"Ryan Cricketers",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/Ryan.jpg"
     },
-
     {
-        name: "MSK",
-        money: 100000,
-        players: [],
-        logo: "https://res.cloudinary.com/fi6fur5n/image/upload/v1796215925/Msk.jpg"
+        name:"MSK",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215925/Msk.jpg"
     },
-
     {
-        name: "Mahima XI",
-        money: 100000,
-        players: [],
-        logo: "https://res.cloudinary.com/fi6fur5n/image/upload/v1796218572/Mahima_Team_logo.jpg"
+        name:"Mahima XI",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796218572/Mahima_Team_logo.jpg"
     }
 
 ];
@@ -578,27 +277,22 @@ let auctionLive = false;
 let currentBid = 1000;
 let bidInProgress = false;
 
+const TEAM_BUDGET = 100000;
 const BASE_PRICE = 1000;
 const MAX_PRICE = 85000;
+
+let teamPlayersLoaded = false;
+let teamPlayersServerSynced = false;
 
 
 /* =====================================
    BID INCREMENT SYSTEM
-
-   1000 - 10000 = 1000
-   10000 - 20000 = 2000
-   20000 - 85000 = 5000
 ===================================== */
 
 function getBidStep(amount) {
 
-    if (amount < 10000) {
-        return 1000;
-    }
-
-    if (amount < 20000) {
-        return 2000;
-    }
+    if(amount < 10000) return 1000;
+    if(amount < 20000) return 2000;
 
     return 5000;
 }
@@ -606,51 +300,37 @@ function getBidStep(amount) {
 
 window.increaseBid = function() {
 
-    if (!isAdmin || !auctionLive || !current) {
-        return;
-    }
+    if(!isAdmin || !auctionLive || !current) return;
 
-    if (currentBid >= MAX_PRICE) {
-        return;
-    }
+    if(currentBid >= MAX_PRICE) return;
 
     currentBid += getBidStep(currentBid);
 
-    if (currentBid > MAX_PRICE) {
-        currentBid = MAX_PRICE;
-    }
+    if(currentBid > MAX_PRICE) currentBid = MAX_PRICE;
 
     showPlayer("available");
+
 };
 
 
 window.decreaseBid = function() {
 
-    if (!isAdmin || !auctionLive || !current) {
-        return;
-    }
+    if(!isAdmin || !auctionLive || !current) return;
 
-    if (currentBid <= BASE_PRICE) {
-        return;
-    }
+    if(currentBid <= BASE_PRICE) return;
 
     let step;
 
-    if (currentBid <= 10000) {
-        step = 1000;
-    } else if (currentBid <= 20000) {
-        step = 2000;
-    } else {
-        step = 5000;
-    }
+    if(currentBid <= 10000) step = 1000;
+    else if(currentBid <= 20000) step = 2000;
+    else step = 5000;
 
     currentBid -= step;
 
-    if (currentBid < BASE_PRICE) {
-        currentBid = BASE_PRICE;
-    }
+    if(currentBid < BASE_PRICE) currentBid = BASE_PRICE;
 
     showPlayer("available");
+
 };
 
 
@@ -659,81 +339,82 @@ window.decreaseBid = function() {
 ===================================== */
 
 function formatPrice(amount) {
-
     return Number(amount || 0).toLocaleString("en-IN");
+}
+
+
+/* =====================================
+   DYNAMIC TEAM BALANCE
+===================================== */
+
+function calculateTeamBalance(team) {
+
+    const totalSpent = team.players.reduce((total,player) => {
+
+        return total + Number(player.amount || 0);
+
+    },0);
+
+    return TEAM_BUDGET - totalSpent;
 
 }
 
 
 /* =====================================
-   TEAM BALANCE REALTIME
+   TEAM PLAYERS REALTIME LISTENER
+
+   TEAM PLAYERS COLLECTION IS THE
+   SOURCE OF TRUTH FOR DISPLAY BALANCE.
 ===================================== */
 
-teams.forEach(team => {
+onSnapshot(
+    collection(db,"teamPlayers"),
+    {includeMetadataChanges:true},
 
-    const teamRef = doc(db, "teams", team.name);
+    snapshot => {
 
-    onSnapshot(teamRef, async snapshot => {
+        teams.forEach(team => {
+            team.players = [];
+        });
 
-        try {
+        snapshot.forEach(docSnap => {
 
-            if (snapshot.exists()) {
+            const data = docSnap.data();
 
-                team.money = Number(snapshot.data().money ?? 100000);
+            const team = teams.find(t => t.name === data.teamName);
 
-            } else {
+            if(team) {
 
-                await setDoc(teamRef, {
-                    money: 100000
+                team.players.push({
+                    id:docSnap.id,
+                    ...data
                 });
-
-                team.money = 100000;
 
             }
 
-            renderTeams();
+        });
 
-        } catch (error) {
+        teams.forEach(team => {
+            team.money = calculateTeamBalance(team);
+        });
 
-            console.error("Team balance error:", error);
+        teamPlayersLoaded = true;
+        teamPlayersServerSynced = !snapshot.metadata.fromCache;
 
-        }
+        renderTeams();
 
-    });
+    },
 
-});
+    error => {
 
+        console.error("Team players listener error:",error);
 
-/* =====================================
-   TEAM PLAYERS REALTIME
-===================================== */
+        teamPlayersServerSynced = false;
 
-onSnapshot(collection(db, "teamPlayers"), snapshot => {
+        alert("Unable to synchronize team balances with Firebase. Please check your internet connection.");
 
-    teams.forEach(team => {
-        team.players = [];
-    });
-
-    snapshot.forEach(docSnap => {
-
-        const data = docSnap.data();
-
-        const team = teams.find(
-            t => t.name === data.teamName
-        );
-
-        if (team) {
-            team.players.push({
-                id: docSnap.id,
-                ...data
-            });
-        }
-
-    });
-
-    renderTeams();
-
-});
+    }
+);
 
 
 /* =====================================
@@ -741,54 +422,61 @@ onSnapshot(collection(db, "teamPlayers"), snapshot => {
 ===================================== */
 
 const playerQuery = query(
-    collection(db, "players"),
-    where("sold", "==", false)
+    collection(db,"players"),
+    where("sold","==",false)
 );
 
-onSnapshot(playerQuery, snapshot => {
+onSnapshot(
+    playerQuery,
 
-    players = [];
+    snapshot => {
 
-    snapshot.forEach(docSnap => {
+        players = [];
 
-        players.push({
-            id: docSnap.id,
-            ...docSnap.data()
+        snapshot.forEach(docSnap => {
+
+            players.push({
+                id:docSnap.id,
+                ...docSnap.data()
+            });
+
         });
 
-    });
+        if(!auctionLive) {
 
-    if (!auctionLive) {
+            current = null;
+            remaining = [...players];
+            unsoldPool = [];
 
-        current = null;
-        remaining = [...players];
-        unsoldPool = [];
+            playerCard.className = "player-card";
 
-        playerCard.innerHTML = `
-            <h3 style="text-align:center;">Auction Not Started</h3>
-        `;
+            playerCard.innerHTML = `
+                <h3 style="text-align:center;">Auction Not Started</h3>
+            `;
+
+            updateRemainingCount();
+            renderTeams();
+
+            return;
+
+        }
+
+        const processed = new Set([
+            ...(current ? [current.id] : []),
+            ...unsoldPool.map(p => p.id)
+        ]);
+
+        remaining = players.filter(p => !processed.has(p.id));
 
         updateRemainingCount();
-        renderTeams();
 
-        return;
+    },
+
+    error => {
+        console.error("Player loading error:",error);
     }
 
-    const processed = new Set([
-
-        ...(current ? [current.id] : []),
-
-        ...unsoldPool.map(p => p.id)
-
-    ]);
-
-    remaining = players.filter(
-        p => !processed.has(p.id)
-    );
-
-    updateRemainingCount();
-
-});
+);
 
 
 /* =====================================
@@ -811,20 +499,15 @@ function updateRemainingCount() {
 
 window.toggleAuction = () => {
 
-    if (!isAdmin) {
-        return alert("Admin only");
-    }
+    if(!isAdmin) return alert("Admin only");
 
     auctionLive = !auctionLive;
 
-    toggleBtn.innerText = auctionLive
-        ? "Auction LIVE"
-        : "Auction OFF";
+    toggleBtn.innerText = auctionLive ? "Auction LIVE" : "Auction OFF";
 
-    toggleBtn.className =
-        "toggle " + (auctionLive ? "on" : "off");
+    toggleBtn.className = "toggle " + (auctionLive ? "on" : "off");
 
-    if (auctionLive) {
+    if(auctionLive) {
 
         nextPlayer();
 
@@ -833,8 +516,9 @@ window.toggleAuction = () => {
         current = null;
         remaining = [...players];
         unsoldPool = [];
-
         currentBid = BASE_PRICE;
+
+        playerCard.className = "player-card";
 
         playerCard.innerHTML = `
             <h3 style="text-align:center;">Auction Not Started</h3>
@@ -853,20 +537,20 @@ window.toggleAuction = () => {
 
 window.nextPlayer = () => {
 
-    if (!auctionLive) {
-        return;
-    }
+    if(!auctionLive) return;
 
-    if (remaining.length === 0 && unsoldPool.length > 0) {
+    if(remaining.length === 0 && unsoldPool.length > 0) {
 
         remaining = [...unsoldPool];
         unsoldPool = [];
 
     }
 
-    if (remaining.length === 0) {
+    if(remaining.length === 0) {
 
         current = null;
+
+        playerCard.className = "player-card";
 
         playerCard.innerHTML = `
             <h3 style="text-align:center;">Auction Completed</h3>
@@ -880,7 +564,7 @@ window.nextPlayer = () => {
 
     const index = Math.floor(Math.random() * remaining.length);
 
-    current = remaining.splice(index, 1)[0];
+    current = remaining.splice(index,1)[0];
 
     currentBid = BASE_PRICE;
 
@@ -894,14 +578,12 @@ window.nextPlayer = () => {
 
 
 /* =====================================
-   SHOW PLAYER - ONE SINGLE BOX
+   SHOW PLAYER
 ===================================== */
 
 function showPlayer(status) {
 
-    if (!current) {
-        return;
-    }
+    if(!current) return;
 
     const photo = current.photo
         ? current.photo.replace(
@@ -911,28 +593,27 @@ function showPlayer(status) {
         : "";
 
     const photoHTML = photo
-        ? `<img class="player-photo" src="${photo}" alt="Player Photo">`
-        : `<div class="player-photo" style="display:flex;align-items:center;justify-content:center;color:#333;">No Photo</div>`;
+        ? `
+            <img class="player-photo" src="${photo}" alt="Player Photo">
+          `
+        : `
+            <div class="player-photo" style="display:flex;align-items:center;justify-content:center;color:#333;">
+                No Photo
+            </div>
+          `;
 
     playerCard.className = "player-card " + status;
 
-    let statusText = "";
+    let statusText = "CURRENT PLAYER";
 
-    if (status === "sold") {
-        statusText = "PLAYER SOLD";
-    } else if (status === "unsold") {
-        statusText = "PLAYER UNSOLD";
-    } else {
-        statusText = "CURRENT PLAYER";
-    }
+    if(status === "sold") statusText = "PLAYER SOLD";
+    if(status === "unsold") statusText = "PLAYER UNSOLD";
 
     playerCard.innerHTML = `
 
         <div class="player-status">${statusText}</div>
 
         <div class="player-auction-layout">
-
-            <!-- LEFT: BASE PRICE -->
 
             <div class="price-panel">
 
@@ -943,9 +624,6 @@ function showPlayer(status) {
                 </div>
 
             </div>
-
-
-            <!-- MIDDLE: PLAYER PHOTO AND DETAILS -->
 
             <div class="player-middle">
 
@@ -964,9 +642,6 @@ function showPlayer(status) {
                 </div>
 
             </div>
-
-
-            <!-- RIGHT: CURRENT BID -->
 
             <div class="price-panel">
 
@@ -999,6 +674,7 @@ function showPlayer(status) {
             </div>
 
         </div>
+
     `;
 
 }
@@ -1010,14 +686,14 @@ function showPlayer(status) {
 
 function escapeHTML(value) {
 
-    return String(value ?? "").replace(/[&<>"']/g, char => {
+    return String(value ?? "").replace(/[&<>"']/g,char => {
 
         const map = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
+            "&":"&amp;",
+            "<":"&lt;",
+            ">":"&gt;",
+            '"':"&quot;",
+            "'":"&#039;"
         };
 
         return map[char];
@@ -1028,34 +704,46 @@ function escapeHTML(value) {
 
 
 /* =====================================
-   SELL PLAYER - FIRESTORE TRANSACTION
+   SELL PLAYER - FIXED TRANSACTION
+
+   IMPORTANT:
+   NO COLLECTION QUERIES INSIDE
+   FIRESTORE TRANSACTION.
+
+   TEAM DOCUMENT IS USED AS THE
+   TRANSACTION LOCK AND BALANCE.
 ===================================== */
 
 window.placeBid = async () => {
 
-    if (!isAdmin || !auctionLive || !current) {
-        return;
+    if(!isAdmin || !auctionLive || !current) return;
+
+    if(bidInProgress) {
+        return alert("Please wait. Bid is processing...");
     }
 
-    if (bidInProgress) {
-        return alert("Please wait. Bid is processing...");
+    if(!teamPlayersLoaded || !teamPlayersServerSynced) {
+
+        return alert("Team balances are synchronizing. Please wait and try again.");
+
     }
 
     const teamIndex = Number(teamSelect.value);
 
-    if (teamSelect.value === "" || !teams[teamIndex]) {
+    if(teamSelect.value === "" || !teams[teamIndex]) {
         return alert("Please select a team");
     }
 
     const selectedTeam = teams[teamIndex];
-    const player = { ...current };
+
+    const player = {...current};
     const amount = currentBid;
 
-    if (amount < BASE_PRICE || amount > MAX_PRICE) {
+    if(amount < BASE_PRICE || amount > MAX_PRICE) {
         return alert("Invalid bid amount");
     }
 
-    if (selectedTeam.money < amount) {
+    if(selectedTeam.money < amount) {
         return alert("Selected team does not have enough balance");
     }
 
@@ -1066,18 +754,16 @@ window.placeBid = async () => {
         "\nAmount: ₹" + formatPrice(amount)
     );
 
-    if (!confirmSale) {
-        return;
-    }
+    if(!confirmSale) return;
 
     bidInProgress = true;
     sellBtn.disabled = true;
 
     try {
 
-        const playerRef = doc(db, "players", player.id);
+        const playerRef = doc(db,"players",player.id);
 
-        const teamRef = doc(db, "teams", selectedTeam.name);
+        const teamRef = doc(db,"teams",selectedTeam.name);
 
         const teamPlayerRef = doc(
             db,
@@ -1085,77 +771,112 @@ window.placeBid = async () => {
             "auction_" + player.id
         );
 
-        await runTransaction(db, async transaction => {
+        await runTransaction(db,async transaction => {
+
+            // READ DOCUMENTS ONLY.
+            // DO NOT USE transaction.get(query).
 
             const playerSnap = await transaction.get(playerRef);
 
-            const teamSnap = await transaction.get(teamRef);
-
             const teamPlayerSnap = await transaction.get(teamPlayerRef);
 
-            if (!playerSnap.exists()) {
+            const teamSnap = await transaction.get(teamRef);
+
+
+            if(!playerSnap.exists()) {
                 throw new Error("Player not found");
             }
 
-            if (playerSnap.data().sold === true) {
+            if(playerSnap.data().sold === true) {
                 throw new Error("This player has already been sold");
             }
 
-            if (!teamSnap.exists()) {
-                throw new Error("Team balance document not found");
-            }
-
-            if (teamPlayerSnap.exists()) {
+            if(teamPlayerSnap.exists()) {
                 throw new Error("This player already has an auction record");
             }
 
-            const balance = Number(teamSnap.data().money ?? 100000);
 
-            if (balance < amount) {
-                throw new Error("Insufficient team balance");
+            /*
+              Use the transaction-controlled team balance.
+              If this is a new team document, initialize it
+              using the dynamically calculated balance.
+            */
+
+            const actualBalance = teamSnap.exists()
+                ? Number(teamSnap.data().money ?? selectedTeam.money)
+                : Number(selectedTeam.money);
+
+            if(!Number.isFinite(actualBalance) || actualBalance < amount) {
+
+                throw new Error(
+                    "Insufficient team balance. Available: ₹" +
+                    formatPrice(actualBalance)
+                );
+
             }
 
-            transaction.update(teamRef, {
-                money: balance - amount
+
+            // UPDATE TEAM BALANCE
+
+            transaction.set(teamRef,{
+
+                money:actualBalance - amount,
+
+                updatedAt:Date.now()
+
+            },{merge:true});
+
+
+            // MARK PLAYER SOLD
+
+            transaction.update(playerRef,{
+
+                sold:true,
+
+                soldAmount:amount,
+
+                soldTeam:selectedTeam.name,
+
+                soldAt:Date.now()
+
             });
 
-            transaction.update(playerRef, {
 
-                sold: true,
-                soldAmount: amount,
-                soldTeam: selectedTeam.name,
-                soldAt: Date.now()
+            // CREATE TEAM PLAYER RECORD
 
-            });
+            transaction.set(teamPlayerRef,{
 
-            transaction.set(teamPlayerRef, {
+                playerId:player.id,
 
-                playerId: player.id,
-                teamName: selectedTeam.name,
+                teamName:selectedTeam.name,
 
-                name: player.name || "",
-                role: player.role || "",
-                mobile: player.mobile || "",
-                photo: player.photo || "",
+                name:player.name || "",
 
-                amount: amount,
-                soldAt: Date.now()
+                role:player.role || "",
+
+                mobile:player.mobile || "",
+
+                photo:player.photo || "",
+
+                amount:amount,
+
+                soldAt:Date.now()
 
             });
 
         });
 
+
         showPlayer("sold");
 
         setTimeout(() => {
-
             nextPlayer();
+        },1000);
 
-        }, 1000);
 
-    } catch (error) {
+    } catch(error) {
 
-        console.error("Bidding Error:", error);
+        console.error("Bidding Error:",error);
 
         alert(error.message || "Bid failed. Please try again.");
 
@@ -1171,187 +892,259 @@ window.placeBid = async () => {
 
 /* =====================================
    CORRECT SALE / TRANSFER TEAM
+
+   FIXED TRANSACTION
 ===================================== */
 
-window.correctSale = async function(playerId, playerName) {
+window.correctSale = async function(playerId,playerName) {
 
-    if (!isAdmin) {
-        return alert("Admin only");
+    if(!isAdmin) return alert("Admin only");
+
+    if(!teamPlayersLoaded || !teamPlayersServerSynced) {
+
+        return alert("Team data is not synchronized. Please wait and try again.");
+
     }
 
     try {
 
+        // This query is outside the transaction, which is supported.
+
         const records = await getDocs(
             query(
-                collection(db, "teamPlayers"),
-                where("playerId", "==", playerId)
+                collection(db,"teamPlayers"),
+                where("playerId","==",playerId)
             )
         );
 
-        if (records.empty) {
+        if(records.empty) {
             return alert("Auction record not found for this player");
         }
 
         const existingRecord = records.docs[0];
+
         const teamPlayerRef = existingRecord.ref;
+
         const oldRecord = existingRecord.data();
 
         const oldTeamName = oldRecord.teamName;
+
         const oldAmount = Number(oldRecord.amount || 0);
 
-        const oldTeamIndex = teams.findIndex(
-            t => t.name === oldTeamName
-        );
 
-        if (oldTeamIndex === -1) {
+        const oldTeamIndex = teams.findIndex(t => t.name === oldTeamName);
+
+        if(oldTeamIndex === -1) {
             return alert("Previous team not found");
         }
 
-        const teamList = teams.map((t, i) =>
-            `${i + 1}. ${t.name}`
-        ).join("\n");
+
+        const teamList = teams.map((t,i) => `${i+1}. ${t.name}`).join("\n");
 
         const teamChoice = prompt(
             "Select the correct team by number:\n\n" + teamList,
-            String(oldTeamIndex + 1)
+            String(oldTeamIndex+1)
         );
 
-        if (teamChoice === null) return;
+        if(teamChoice === null) return;
 
-        const newTeamIndex = Number(teamChoice) - 1;
+        const newTeamIndex = Number(teamChoice)-1;
 
-        if (!Number.isInteger(newTeamIndex) || !teams[newTeamIndex]) {
+        if(!Number.isInteger(newTeamIndex) || !teams[newTeamIndex]) {
             return alert("Invalid team selection");
         }
 
         const newTeamName = teams[newTeamIndex].name;
+
 
         const amountInput = prompt(
             "Enter the correct sold amount:",
             String(oldAmount)
         );
 
-        if (amountInput === null) return;
+        if(amountInput === null) return;
 
         const newAmount = Number(amountInput);
 
-        if (!Number.isInteger(newAmount) || newAmount <= 0) {
+        if(!Number.isInteger(newAmount) || newAmount <= 0 || newAmount > MAX_PRICE) {
             return alert("Enter a valid amount");
         }
 
-        const oldTeamRef = doc(db, "teams", oldTeamName);
-        const newTeamRef = doc(db, "teams", newTeamName);
-        const playerRef = doc(db, "players", playerId);
+
+        const oldTeamRef = doc(db,"teams",oldTeamName);
+
+        const newTeamRef = doc(db,"teams",newTeamName);
+
+        const playerRef = doc(db,"players",playerId);
+
 
         const confirmMessage =
             "Player: " + playerName +
             "\nPrevious Team: " + oldTeamName +
-            "\nPrevious Amount: ₹" + oldAmount +
+            "\nPrevious Amount: ₹" + formatPrice(oldAmount) +
             "\n\nCorrect Team: " + newTeamName +
-            "\nCorrect Amount: ₹" + newAmount +
+            "\nCorrect Amount: ₹" + formatPrice(newAmount) +
             "\n\nContinue with correction?";
 
-        if (!confirm(confirmMessage)) return;
+        if(!confirm(confirmMessage)) return;
 
-        await runTransaction(db, async transaction => {
+
+        await runTransaction(db,async transaction => {
+
+            // READ ALL REQUIRED DOCUMENTS FIRST.
 
             const playerSnap = await transaction.get(playerRef);
 
+            const recordSnap = await transaction.get(teamPlayerRef);
+
             const oldTeamSnap = await transaction.get(oldTeamRef);
 
-            let newTeamSnap = oldTeamSnap;
+            // Avoid reading the same team document twice.
 
-            if (oldTeamName !== newTeamName) {
+            let newTeamSnap = null;
+
+            if(oldTeamName !== newTeamName) {
                 newTeamSnap = await transaction.get(newTeamRef);
             }
 
-            const recordSnap = await transaction.get(teamPlayerRef);
 
-            if (!playerSnap.exists() || !recordSnap.exists()) {
+            if(!playerSnap.exists() || !recordSnap.exists()) {
                 throw new Error("Player or auction record not found");
             }
 
-            if (!oldTeamSnap.exists() || !newTeamSnap.exists()) {
-                throw new Error("Team balance document not found");
-            }
 
             const latestRecord = recordSnap.data();
 
-            if (
+            if(
                 latestRecord.teamName !== oldTeamName ||
                 Number(latestRecord.amount) !== oldAmount
             ) {
+
                 throw new Error(
                     "This sale was changed by someone else. Refresh and try again."
                 );
+
             }
 
-            const oldBalance = Number(oldTeamSnap.data().money ?? 0);
-            const newBalance = Number(newTeamSnap.data().money ?? 0);
 
-            if (oldTeamName === newTeamName) {
+            /*
+              Calculate the balances using the team documents.
+              The team documents are transactionally updated
+              whenever a sale or correction happens.
+            */
 
-                const correctedBalance =
-                    oldBalance + oldAmount - newAmount;
+            const oldBalance = oldTeamSnap.exists()
+                ? Number(oldTeamSnap.data().money ?? teams[oldTeamIndex].money)
+                : Number(teams[oldTeamIndex].money);
 
-                if (correctedBalance < 0) {
+
+            if(!Number.isFinite(oldBalance)) {
+                throw new Error("Previous team balance is unavailable");
+            }
+
+
+            if(oldTeamName === newTeamName) {
+
+                // SAME TEAM: Refund old amount and deduct new amount.
+
+                const correctedBalance = oldBalance + oldAmount - newAmount;
+
+                if(correctedBalance < 0) {
                     throw new Error("Insufficient balance for corrected amount");
                 }
 
-                transaction.update(oldTeamRef, {
-                    money: correctedBalance
-                });
+                transaction.set(oldTeamRef,{
+
+                    money:correctedBalance,
+
+                    updatedAt:Date.now()
+
+                },{merge:true});
 
             } else {
 
-                const correctedOldBalance = oldBalance + oldAmount;
-                const correctedNewBalance = newBalance - newAmount;
+                // DIFFERENT TEAM: Calculate both balances.
 
-                if (correctedNewBalance < 0) {
-                    throw new Error(
-                        "The selected team does not have enough balance"
-                    );
+                const newBalance = newTeamSnap.exists()
+                    ? Number(newTeamSnap.data().money ?? teams[newTeamIndex].money)
+                    : Number(teams[newTeamIndex].money);
+
+                if(!Number.isFinite(newBalance)) {
+                    throw new Error("New team balance is unavailable");
                 }
 
-                transaction.update(oldTeamRef, {
-                    money: correctedOldBalance
-                });
 
-                transaction.update(newTeamRef, {
-                    money: correctedNewBalance
-                });
+                const correctedOldBalance = oldBalance + oldAmount;
+
+                const correctedNewBalance = newBalance - newAmount;
+
+
+                if(correctedNewBalance < 0) {
+                    throw new Error("The selected team does not have enough balance");
+                }
+
+
+                transaction.set(oldTeamRef,{
+
+                    money:correctedOldBalance,
+
+                    updatedAt:Date.now()
+
+                },{merge:true});
+
+
+                transaction.set(newTeamRef,{
+
+                    money:correctedNewBalance,
+
+                    updatedAt:Date.now()
+
+                },{merge:true});
 
             }
 
-            transaction.update(playerRef, {
 
-                sold: true,
-                soldTeam: newTeamName,
-                soldAmount: newAmount,
-                soldAt: Date.now()
+            // UPDATE PLAYER INFORMATION.
+
+            transaction.update(playerRef,{
+
+                sold:true,
+
+                soldTeam:newTeamName,
+
+                soldAmount:newAmount,
+
+                soldAt:Date.now()
 
             });
 
-            transaction.update(teamPlayerRef, {
 
-                teamName: newTeamName,
-                amount: newAmount,
-                correctedAt: Date.now()
+            // UPDATE EXISTING TEAM PLAYER RECORD.
+
+            transaction.update(teamPlayerRef,{
+
+                teamName:newTeamName,
+
+                amount:newAmount,
+
+                correctedAt:Date.now()
 
             });
 
         });
 
+
         alert(
             "Sale corrected successfully!\n\n" +
-            playerName + "\n" +
-            newTeamName + "\n" +
-            "Amount: ₹" + formatPrice(newAmount)
+            playerName +
+            "\n" + newTeamName +
+            "\nAmount: ₹" + formatPrice(newAmount)
         );
 
-    } catch (error) {
 
-        console.error("Sale Correction Error:", error);
+    } catch(error) {
+
+        console.error("Sale Correction Error:",error);
 
         alert(error.message || "Could not correct sale");
 
@@ -1366,9 +1159,7 @@ window.correctSale = async function(playerId, playerName) {
 
 window.skipPlayer = () => {
 
-    if (!isAdmin || !auctionLive || !current) {
-        return;
-    }
+    if(!isAdmin || !auctionLive || !current) return;
 
     unsoldPool.push(current);
 
@@ -1376,7 +1167,7 @@ window.skipPlayer = () => {
 
     setTimeout(() => {
         nextPlayer();
-    }, 700);
+    },700);
 
 };
 
@@ -1388,15 +1179,20 @@ window.skipPlayer = () => {
 function renderTeams() {
 
     teamsDiv.innerHTML = "";
-    teamSelect.innerHTML = `<option value="">Select Team</option>`;
 
-    teams.forEach((team, index) => {
+    teamSelect.innerHTML = `
+        <option value="">Select Team</option>
+    `;
+
+
+    teams.forEach((team,index) => {
 
         const playersHTML = team.players.map(player => `
 
             <li>
 
                 <b>${escapeHTML(player.name || "Unknown Player")}</b>
+
                 - ₹${formatPrice(player.amount)}
 
                 <button
@@ -1409,6 +1205,12 @@ function renderTeams() {
             </li>
 
         `).join("");
+
+
+        const balanceHTML = team.money === null
+            ? "Loading balance..."
+            : "Remaining: ₹" + formatPrice(team.money);
+
 
         teamsDiv.innerHTML += `
 
@@ -1426,7 +1228,7 @@ function renderTeams() {
                         <b>${escapeHTML(team.name)}</b>
 
                         <div class="team-money">
-                            Remaining: ₹${formatPrice(team.money)}
+                            ${balanceHTML}
                         </div>
 
                         <div style="font-size:13px;color:#c8dceb;margin-top:3px;">
@@ -1451,6 +1253,7 @@ function renderTeams() {
 
         `;
 
+
         teamSelect.innerHTML += `
             <option value="${index}">
                 ${escapeHTML(team.name)}
@@ -1466,20 +1269,21 @@ function renderTeams() {
    CORRECT SALE BUTTON HANDLER
 ===================================== */
 
-teamsDiv.addEventListener("click", event => {
+teamsDiv.addEventListener("click",event => {
 
     const button = event.target.closest(".correct-btn");
 
-    if (!button) return;
+    if(!button) return;
 
     const playerId = button.dataset.playerId;
+
     const playerName = button.dataset.playerName;
 
-    if (!playerId) {
+    if(!playerId) {
         return alert("Player ID not found");
     }
 
-    correctSale(playerId, playerName);
+    correctSale(playerId,playerName);
 
 });
 
@@ -1490,7 +1294,7 @@ teamsDiv.addEventListener("click", event => {
 
 function announcePlayer(name) {
 
-    if (!("speechSynthesis" in window)) return;
+    if(!("speechSynthesis" in window)) return;
 
     const speech = new SpeechSynthesisUtterance(
         "Next player. " + name
@@ -1501,6 +1305,7 @@ function announcePlayer(name) {
     speech.pitch = 1;
 
     window.speechSynthesis.cancel();
+
     window.speechSynthesis.speak(speech);
 
 }
@@ -1512,22 +1317,27 @@ function announcePlayer(name) {
 
 window.downloadTeamPDF = async function(index) {
 
-    const { jsPDF } = window.jspdf;
+    const {jsPDF} = window.jspdf;
 
     const pdf = new jsPDF();
 
     const team = teams[index];
 
+
     pdf.setFontSize(18);
-    pdf.text(team.name, 70, 20);
+
+    pdf.text(team.name,70,20);
+
 
     pdf.setFontSize(12);
 
     pdf.text(
-        "Remaining Balance: Rs. " + formatPrice(team.money),
+        "Remaining Balance: Rs. " +
+        (team.money === null ? "Loading" : formatPrice(team.money)),
         20,
         35
     );
+
 
     pdf.text(
         "Total Players: " + team.players.length,
@@ -1535,43 +1345,34 @@ window.downloadTeamPDF = async function(index) {
         43
     );
 
+
     let y = 55;
 
-    if (team.players.length === 0) {
 
-        pdf.text("No players purchased", 20, y);
+    if(team.players.length === 0) {
+
+        pdf.text("No players purchased",20,y);
 
     } else {
 
-        for (const player of team.players) {
+        for(const player of team.players) {
 
             pdf.setFontSize(11);
 
-            pdf.text(
-                "Name: " + (player.name || ""),
-                20,
-                y
-            );
+            pdf.text("Name: " + (player.name || ""),20,y);
 
-            pdf.text(
-                "Role: " + (player.role || ""),
-                20,
-                y + 7
-            );
+            pdf.text("Role: " + (player.role || ""),20,y+7);
 
-            pdf.text(
-                "Mobile: " + (player.mobile || ""),
-                20,
-                y + 14
-            );
+            pdf.text("Mobile: " + (player.mobile || ""),20,y+14);
 
             pdf.text(
                 "Amount: Rs. " + formatPrice(player.amount),
                 20,
-                y + 21
+                y+21
             );
 
-            if (player.photo) {
+
+            if(player.photo) {
 
                 try {
 
@@ -1585,24 +1386,26 @@ window.downloadTeamPDF = async function(index) {
                         imageData,
                         imageType,
                         150,
-                        y - 5,
+                        y-5,
                         30,
                         30
                     );
 
-                } catch (error) {
+                } catch(error) {
 
-                    console.log("Player image could not be loaded", error);
+                    console.log("Player image could not be loaded",error);
 
                 }
 
             }
 
+
             y += 40;
 
-            if (y > 260) {
+            if(y > 260) {
 
                 pdf.addPage();
+
                 y = 20;
 
             }
@@ -1611,8 +1414,9 @@ window.downloadTeamPDF = async function(index) {
 
     }
 
+
     pdf.save(
-        team.name.replace(/\s/g, "_") + "_Team.pdf"
+        team.name.replace(/\s/g,"_") + "_Team.pdf"
     );
 
 };
@@ -1625,20 +1429,23 @@ window.downloadTeamPDF = async function(index) {
 function convertToBase64(url) {
 
     return fetch(url)
+
         .then(response => {
 
-            if (!response.ok) {
+            if(!response.ok) {
                 throw new Error("Image request failed");
             }
 
             return response.blob();
 
         })
-        .then(blob => new Promise((resolve, reject) => {
+
+        .then(blob => new Promise((resolve,reject) => {
 
             const reader = new FileReader();
 
             reader.onloadend = () => resolve(reader.result);
+
             reader.onerror = reject;
 
             reader.readAsDataURL(blob);
