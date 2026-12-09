@@ -1,0 +1,383 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VMC Cricketer's - Reset Auction</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: Segoe UI, sans-serif;
+}
+
+body {
+  background: #0b1c2d;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px;
+}
+
+.card {
+  background: #102840;
+  border: 1px solid #315a7d;
+  padding: 30px;
+  border-radius: 16px;
+  text-align: center;
+  width: 100%;
+  max-width: 430px;
+  box-shadow: 0 8px 25px rgba(0,0,0,.3);
+}
+
+h2 {
+  margin-bottom: 15px;
+}
+
+p {
+  color: #c8dceb;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+button {
+  background: #d9534f;
+  color: #fff;
+  border: none;
+  padding: 13px 20px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  width: 100%;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+#status {
+  margin-top: 18px;
+  font-size: 14px;
+  color: #ffd700;
+  line-height: 1.6;
+}
+
+.note {
+  margin-top: 18px;
+  font-size: 12px;
+  color: #a9c2d5;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <h2>⚠️ Reset VMC Auction</h2>
+
+  <p>
+    This will delete all registered players and old auction
+    purchase records, and restore every team's budget to
+    ₹1,00,000.
+  </p>
+
+  <button id="resetBtn" onclick="resetAllPlayers()">
+    RESET ALL PLAYERS & AUCTION
+  </button>
+
+  <div id="status"></div>
+
+  <div class="note">
+    This action cannot be undone. Please make sure you want
+    to start a fresh auction.
+  </div>
+
+</div>
+
+<script type="module">
+
+import {
+  initializeApp
+} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  doc,
+  writeBatch
+} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+
+
+/* =====================================
+   ADMIN CHECK
+===================================== */
+
+if(localStorage.getItem("isAdmin") !== "true") {
+
+  alert("Admin access only");
+
+  location.href = "index.html";
+
+}
+
+
+/* =====================================
+   FIREBASE CONFIGURATION
+===================================== */
+
+const app = initializeApp({
+
+  apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
+
+  authDomain: "vmccricketers-6fefc.firebaseapp.com",
+
+  projectId: "vmccricketers-6fefc",
+
+  storageBucket: "vmccricketers-6fefc.firebasestorage.app",
+
+  messagingSenderId: "335045315116",
+
+  appId: "1:335045315116:web:99763743f256d730465f89"
+
+});
+
+const db = getFirestore(app);
+
+
+/* =====================================
+   TEAM CONFIGURATION
+   MUST MATCH AUCTION PAGE EXACTLY
+===================================== */
+
+const TEAM_BUDGET = 100000;
+
+const TEAM_NAMES = [
+
+  "Fiza Tuskers",
+  "Jupiter",
+  "Emerging",
+  "Muuscle Sense",
+  "Muskan XI",
+  "SR Kings",
+  "Royal Challangers",
+  "Ryan Cricketers",
+  "MSK",
+  "Mahima XI"
+
+];
+
+
+/* =====================================
+   DELETE COLLECTION IN BATCHES
+
+   Firestore batch limit is 500 writes.
+   We use 400 to stay safely below it.
+===================================== */
+
+async function deleteCollection(collectionName) {
+
+  const snapshot = await getDocs(
+    collection(db, collectionName)
+  );
+
+  const documents = snapshot.docs;
+
+  let deletedCount = 0;
+
+  for(let i = 0; i < documents.length; i += 400) {
+
+    const batch = writeBatch(db);
+
+    const chunk = documents.slice(i, i + 400);
+
+    chunk.forEach(document => {
+
+      batch.delete(
+        doc(db, collectionName, document.id)
+      );
+
+    });
+
+    await batch.commit();
+
+    deletedCount += chunk.length;
+
+  }
+
+  return deletedCount;
+
+}
+
+
+/* =====================================
+   RESET ALL TEAM BALANCES
+===================================== */
+
+async function resetTeamBalances() {
+
+  const batch = writeBatch(db);
+
+  TEAM_NAMES.forEach(teamName => {
+
+    const teamRef = doc(db, "teams", teamName);
+
+    batch.set(teamRef, {
+
+      money: TEAM_BUDGET,
+
+      updatedAt: Date.now()
+
+    }, {
+
+      merge: true
+
+    });
+
+  });
+
+  await batch.commit();
+
+}
+
+
+/* =====================================
+   RESET ALL PLAYERS AND AUCTION
+===================================== */
+
+let resetInProgress = false;
+
+window.resetAllPlayers = async function() {
+
+  if(resetInProgress) return;
+
+  const confirmed = confirm(
+
+    "WARNING: COMPLETE AUCTION RESET\n\n" +
+
+    "This will:\n\n" +
+
+    "1. Delete all registered players.\n" +
+
+    "2. Delete all teamPlayers purchase records.\n" +
+
+    "3. Reset all 10 teams to ₹1,00,000.\n\n" +
+
+    "All old player and purchase records will be deleted.\n\n" +
+
+    "Are you sure you want to continue?"
+
+  );
+
+  if(!confirmed) return;
+
+
+  const finalConfirm = confirm(
+
+    "FINAL CONFIRMATION\n\n" +
+
+    "Start a completely fresh auction?\n\n" +
+
+    "Click OK to proceed."
+
+  );
+
+  if(!finalConfirm) return;
+
+
+  resetInProgress = true;
+
+  const button = document.getElementById("resetBtn");
+
+  const status = document.getElementById("status");
+
+  button.disabled = true;
+
+  button.innerText = "RESETTING...";
+
+
+  try {
+
+    /* STEP 1: DELETE OLD TEAM PURCHASE RECORDS */
+
+    status.innerText =
+      "Step 1/3: Deleting old team purchase records...";
+
+    const deletedPurchases = await deleteCollection("teamPlayers");
+
+
+    /* STEP 2: DELETE ALL REGISTERED PLAYERS */
+
+    status.innerText =
+      "Step 2/3: Deleting registered players...";
+
+    const deletedPlayers = await deleteCollection("players");
+
+
+    /* STEP 3: RESET ALL TEAM BALANCES */
+
+    status.innerText =
+      "Step 3/3: Restoring all team budgets...";
+
+    await resetTeamBalances();
+
+
+    /* SUCCESS */
+
+    status.innerText =
+      "Reset completed successfully!";
+
+    button.innerText = "RESET COMPLETED";
+
+    alert(
+
+      "AUCTION RESET SUCCESSFUL!\n\n" +
+
+      "Players deleted: " + deletedPlayers + "\n" +
+
+      "Old purchase records deleted: " + deletedPurchases + "\n\n" +
+
+      "All 10 teams restored to ₹1,00,000.\n\n" +
+
+      "Please refresh your Auction and Live pages."
+
+    );
+
+
+  } catch(error) {
+
+    console.error("Auction reset error:", error);
+
+    status.innerText =
+      "Reset failed: " + error.message +
+      "\nPlease check Firebase permissions and try again.";
+
+    button.disabled = false;
+
+    button.innerText = "RETRY RESET";
+
+    alert(
+      "Reset could not finish completely.\n\n" +
+      error.message +
+      "\n\nPlease check Firebase before retrying."
+    );
+
+  } finally {
+
+    resetInProgress = false;
+
+  }
+
+};
+
+</script>
+
+</body>
+</html>

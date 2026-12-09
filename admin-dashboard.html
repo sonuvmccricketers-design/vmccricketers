@@ -1708,31 +1708,144 @@ ownerToggle.onchange = async e=>{
 };
 
 
+/* =====================================
+   AUCTION RESET HELPERS
+===================================== */
+
+const AUCTION_TEAM_NAMES = [
+    "Fiza Tuskers",
+    "Jupiter",
+    "Emerging",
+    "Muuscle Sense",
+    "Muskan XI",
+    "SR Kings",
+    "Royal Challangers",
+    "Ryan Cricketers",
+    "MSK",
+    "Mahima XI"
+];
+
+async function resetAllTeamBalances() {
+
+    const resetTime = Date.now();
+
+    const jobs = AUCTION_TEAM_NAMES.map(teamName => {
+
+        return setDoc(
+            doc(db,"teams",teamName),
+            {
+                money:100000,
+                remainingAmount:100000,
+                updatedAt:resetTime
+            },
+            {merge:true}
+        );
+
+    });
+
+    await Promise.all(jobs);
+
+}
+
+
+async function clearAllAuctionPurchases() {
+
+    const snap = await getDocs(collection(db,"teamPlayers"));
+
+    const jobs = snap.docs.map(playerDoc =>
+        deleteDoc(playerDoc.ref)
+    );
+
+    await Promise.all(jobs);
+
+}
+
 /* EXISTING FUNCTIONS — UNCHANGED */
+// window.resetAllPlayers = async () => {
+//  if(localStorage.getItem("isAdmin")!=="true") return;
+//  if(localStorage.getItem("playerResetEnabled")!=="true"){
+//    alert("Enable Player Reset first"); return;
+//  }
+//  if(!confirm("Delete ALL players?")) return;
+
+//  const snap = await getDocs(collection(db,"players"));
+//  for(const d of snap.docs){
+//    await deleteDoc(doc(db,"players",d.id));
+//  }
+//  alert("All players deleted.");
+// };
+
+// window.clearSoldPlayers = async () => {
+//  const snap = await getDocs(collection(db,"players"));
+//  const jobs=[];
+//  snap.forEach(d=>{
+//    if(d.data().sold===true)
+//      jobs.push(deleteDoc(doc(db,"players",d.id)));
+//  });
+//  await Promise.all(jobs);
+//  alert("Sold players cleared");
+// };
+
 window.resetAllPlayers = async () => {
- if(localStorage.getItem("isAdmin")!=="true") return;
- if(localStorage.getItem("playerResetEnabled")!=="true"){
-   alert("Enable Player Reset first"); return;
- }
- if(!confirm("Delete ALL players?")) return;
 
- const snap = await getDocs(collection(db,"players"));
- for(const d of snap.docs){
-   await deleteDoc(doc(db,"players",d.id));
- }
- alert("All players deleted.");
+    if(localStorage.getItem("isAdmin") !== "true") {
+        return alert("Not authorized");
+    }
+
+    if(localStorage.getItem("playerResetEnabled") !== "true") {
+        return alert("Enable Player Reset first");
+    }
+
+    const confirmed = confirm(
+        "RESET ALL PLAYERS?\n\n" +
+        "This will:\n" +
+        "• Delete all player registrations\n" +
+        "• Clear all auction purchase records\n" +
+        "• Restore all 10 team balances to ₹1,00,000\n" +
+        "• Turn the auction OFF\n\n" +
+        "This action cannot be undone."
+    );
+
+    if(!confirmed) return;
+
+    try {
+
+        const playerSnap = await getDocs(collection(db,"players"));
+
+        const deleteJobs = playerSnap.docs.map(playerDoc =>
+            deleteDoc(playerDoc.ref)
+        );
+
+        await Promise.all(deleteJobs);
+
+        await clearAllAuctionPurchases();
+
+        await resetAllTeamBalances();
+
+        await setDoc(
+            doc(db,"settings","auction"),
+            {
+                live:false,
+                updatedAt:Date.now()
+            },
+            {merge:true}
+        );
+
+        alert(
+            "✅ Players Reset Successfully!\n\n" +
+            "All team balances are now ₹1,00,000."
+        );
+
+    } catch(error) {
+
+        console.error("Reset Players Error:",error);
+
+        alert("Reset Players Failed: " + error.message);
+
+    }
+
 };
 
-window.clearSoldPlayers = async () => {
- const snap = await getDocs(collection(db,"players"));
- const jobs=[];
- snap.forEach(d=>{
-   if(d.data().sold===true)
-     jobs.push(deleteDoc(doc(db,"players",d.id)));
- });
- await Promise.all(jobs);
- alert("Sold players cleared");
-};
 
 
 async function getCurrentOrganizer(){
@@ -1817,79 +1930,141 @@ window.resetAuctionSeason = async () => {
            RESET ALL TEAM MONEY
         =========================== */
 
-        console.log("Step 1");
+//         console.log("Step 1");
 
-        const teamSnap = await getDocs(collection(db,"teams"));
+//         const teamSnap = await getDocs(collection(db,"teams"));
 
-        const promises = [];
+//         const promises = [];
 
-        for(const teamDoc of teamSnap.docs){
+//         for(const teamDoc of teamSnap.docs){
 
-            promises.push(
-                updateDoc(teamDoc.ref,{
-                    remainingAmount:100000,
-                              money:100000
-                })
-            );
+//             promises.push(
+//                 updateDoc(teamDoc.ref,{
+//                     remainingAmount:100000,
+//                               money:100000
+//                 })
+//             );
 
-        }
+//         }
 
-        /* ===========================
-           DELETE TEAM PLAYERS
-        =========================== */
+//         /* ===========================
+//            DELETE TEAM PLAYERS
+//         =========================== */
 
-        const teamPlayersSnap = await getDocs(collection(db,"teamPlayers"));
+//         const teamPlayersSnap = await getDocs(collection(db,"teamPlayers"));
 
-        for(const playerDoc of teamPlayersSnap.docs){
+//         for(const playerDoc of teamPlayersSnap.docs){
 
-            promises.push(
-                deleteDoc(playerDoc.ref)
-            );
+//             promises.push(
+//                 deleteDoc(playerDoc.ref)
+//             );
 
-        }
+//         }
 
-        /* ===========================
-           RESET PLAYERS
-        =========================== */
+//         /* ===========================
+//            RESET PLAYERS
+//         =========================== */
 
-        const playerSnap = await getDocs(collection(db,"players"));
+//         const playerSnap = await getDocs(collection(db,"players"));
 
-        for(const playerDoc of playerSnap.docs){
+//         for(const playerDoc of playerSnap.docs){
 
-            promises.push(
-                updateDoc(playerDoc.ref,{
-                    sold:false,
-                    soldAmount:null,
-                    soldTeam:"",
-                    soldAt:null
-                })
-            );
+//             promises.push(
+//                 updateDoc(playerDoc.ref,{
+//                     sold:false,
+//                     soldAmount:null,
+//                     soldTeam:"",
+//                     soldAt:null
+//                 })
+//             );
 
-        }
+//         }
 
-        /* ===========================
-           WAIT FOR EVERYTHING
-        =========================== */
+//         /* ===========================
+//            WAIT FOR EVERYTHING
+//         =========================== */
 
         
 
-        await Promise.all(promises);
+//         await Promise.all(promises);
 
-         console.log("Step 2");
-
-       
+//          console.log("Step 2");
 
        
 
-        /* Reset Auction State */
+       
+
+//         /* Reset Auction State */
+
+// await setDoc(
+//     doc(db,"settings","auction"),
+//     {
+//         live:false
+//     },
+//     {merge:true}
+// );
+
+
+
+
+/* ===========================
+   RESET ALL TEAM BALANCES
+=========================== */
+
+console.log("Step 1: Resetting team balances");
+
+await resetAllTeamBalances();
+
+
+/* ===========================
+   DELETE OLD TEAM PURCHASES
+=========================== */
+
+console.log("Step 2: Clearing auction purchases");
+
+await clearAllAuctionPurchases();
+
+
+/* ===========================
+   RESET PLAYER SOLD STATUS
+=========================== */
+
+console.log("Step 3: Resetting player sold status");
+
+const playerSnap = await getDocs(collection(db,"players"));
+
+const playerJobs = playerSnap.docs.map(playerDoc => {
+
+    return updateDoc(playerDoc.ref,{
+
+        sold:false,
+        soldAmount:null,
+        soldTeam:"",
+        soldAt:null
+
+    });
+
+});
+
+await Promise.all(playerJobs);
+
+
+/* ===========================
+   RESET AUCTION STATE
+=========================== */
 
 await setDoc(
     doc(db,"settings","auction"),
     {
-        live:false
+        live:false,
+        updatedAt:Date.now()
     },
     {merge:true}
 );
+
+console.log("Auction data reset completed");
+
+
 
 
  const organizerDoc = await getCurrentOrganizer();

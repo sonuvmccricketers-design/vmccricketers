@@ -128,6 +128,7 @@ import {
     onSnapshot,
     doc,
     getDoc,
+     setDoc,
     runTransaction,
     getDocs
 } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
@@ -279,6 +280,8 @@ let teams = [
    AUCTION VARIABLES
 ===================================== */
 
+
+
 let players = [];
 let remaining = [];
 let unsoldPool = [];
@@ -294,6 +297,8 @@ const MAX_PRICE = 85000;
 
 let teamPlayersLoaded = false;
 let teamPlayersServerSynced = false;
+
+let playersLoaded = false;
 
 
 /* =====================================
@@ -378,6 +383,61 @@ function calculateTeamBalance(team) {
    SOURCE OF TRUTH FOR DISPLAY BALANCE.
 ===================================== */
 
+// onSnapshot(
+//     collection(db,"teamPlayers"),
+//     {includeMetadataChanges:true},
+
+//     snapshot => {
+
+//         teams.forEach(team => {
+//             team.players = [];
+//         });
+
+//         snapshot.forEach(docSnap => {
+
+//             const data = docSnap.data();
+
+//             const team = teams.find(t => t.name === data.teamName);
+
+//             if(team) {
+
+//                 team.players.push({
+//                     id:docSnap.id,
+//                     ...data
+//                 });
+
+//             }
+
+//         });
+
+//         teams.forEach(team => {
+//             team.money = calculateTeamBalance(team);
+//         });
+
+//         teamPlayersLoaded = true;
+//         teamPlayersServerSynced = !snapshot.metadata.fromCache;
+
+//         renderTeams();
+
+//     },
+
+//     error => {
+
+//         console.error("Team players listener error:",error);
+
+//         teamPlayersServerSynced = false;
+
+//         alert("Unable to synchronize team balances with Firebase. Please check your internet connection.");
+
+//     }
+// );
+
+
+/* =====================================
+   TEAM PLAYERS REALTIME LISTENER
+   Controls team player lists.
+===================================== */
+
 onSnapshot(
     collection(db,"teamPlayers"),
     {includeMetadataChanges:true},
@@ -405,10 +465,6 @@ onSnapshot(
 
         });
 
-        teams.forEach(team => {
-            team.money = calculateTeamBalance(team);
-        });
-
         teamPlayersLoaded = true;
         teamPlayersServerSynced = !snapshot.metadata.fromCache;
 
@@ -422,11 +478,58 @@ onSnapshot(
 
         teamPlayersServerSynced = false;
 
-        alert("Unable to synchronize team balances with Firebase. Please check your internet connection.");
+        alert("Unable to synchronize team players. Please check your internet connection.");
 
     }
 );
 
+
+/* =====================================
+   TEAM BALANCE REALTIME LISTENERS
+
+   teams/{teamName}.money is the
+   authoritative balance.
+===================================== */
+
+teams.forEach(team => {
+
+    onSnapshot(
+        doc(db,"teams",team.name),
+
+        snapshot => {
+
+            if(snapshot.exists()) {
+
+                const data = snapshot.data();
+                const balance = Number(data.money);
+
+                if(Number.isFinite(balance)) {
+                    team.money = balance;
+                }
+
+            } else {
+
+                // Fallback if a team document does not exist.
+                team.money = calculateTeamBalance(team);
+
+            }
+
+            renderTeams();
+
+        },
+
+        error => {
+
+            console.error(
+                "Team balance listener error:",
+                team.name,
+                error
+            );
+
+        }
+    );
+
+});
 
 /* =====================================
    LOAD UNSOLD PLAYERS
@@ -453,6 +556,8 @@ onSnapshot(
 
         });
 
+                playersLoaded = true;
+
         if(!auctionLive) {
 
             current = null;
@@ -472,7 +577,17 @@ onSnapshot(
 
         }
 
-        const processed = new Set([
+        // const processed = new Set([
+        //     ...(current ? [current.id] : []),
+        //     ...unsoldPool.map(p => p.id)
+        // ]);
+
+        // remaining = players.filter(p => !processed.has(p.id));
+
+        // updateRemainingCount();
+
+
+                const processed = new Set([
             ...(current ? [current.id] : []),
             ...unsoldPool.map(p => p.id)
         ]);
@@ -480,6 +595,12 @@ onSnapshot(
         remaining = players.filter(p => !processed.has(p.id));
 
         updateRemainingCount();
+
+        // If auction was already LIVE when this page opened,
+        // start a player after the player list has loaded.
+        if(auctionLive && !current) {
+            nextPlayer();
+        }
 
     },
 
@@ -508,34 +629,138 @@ function updateRemainingCount() {
    TOGGLE AUCTION
 ===================================== */
 
-window.toggleAuction = () => {
+// window.toggleAuction = () => {
 
-    if(!isAdmin) return alert("Admin only");
+//     if(!isAdmin) return alert("Admin only");
 
-    auctionLive = !auctionLive;
+//     auctionLive = !auctionLive;
 
-    toggleBtn.innerText = auctionLive ? "Auction LIVE" : "Auction OFF";
+//     toggleBtn.innerText = auctionLive ? "Auction LIVE" : "Auction OFF";
 
-    toggleBtn.className = "toggle " + (auctionLive ? "on" : "off");
+//     toggleBtn.className = "toggle " + (auctionLive ? "on" : "off");
 
-    if(auctionLive) {
+//     if(auctionLive) {
 
-        nextPlayer();
+//         nextPlayer();
 
-    } else {
+//     } else {
 
-        current = null;
-        remaining = [...players];
-        unsoldPool = [];
-        currentBid = BASE_PRICE;
+//         current = null;
+//         remaining = [...players];
+//         unsoldPool = [];
+//         currentBid = BASE_PRICE;
 
-        playerCard.className = "player-card";
+//         playerCard.className = "player-card";
 
-        playerCard.innerHTML = `
-            <h3 style="text-align:center;">Auction Not Started</h3>
-        `;
+//         playerCard.innerHTML = `
+//             <h3 style="text-align:center;">Auction Not Started</h3>
+//         `;
 
-        updateRemainingCount();
+//         updateRemainingCount();
+
+//     }
+
+// };
+
+
+/* =====================================
+   FIREBASE AUCTION STATE LISTENER
+===================================== */
+
+onSnapshot(
+    doc(db,"settings","auction"),
+
+    snapshot => {
+
+        const data = snapshot.exists()
+            ? snapshot.data()
+            : {};
+
+        const newAuctionLive = data.live === true;
+
+        const wasLive = auctionLive;
+
+        auctionLive = newAuctionLive;
+
+        toggleBtn.innerText = auctionLive
+            ? "Auction LIVE"
+            : "Auction OFF";
+
+        toggleBtn.className = "toggle " +
+            (auctionLive ? "on" : "off");
+
+        if(!auctionLive) {
+
+            current = null;
+            remaining = [...players];
+            unsoldPool = [];
+            currentBid = BASE_PRICE;
+
+            playerCard.className = "player-card";
+
+            playerCard.innerHTML = `
+                <h3 style="text-align:center;">
+                    Auction Not Started
+                </h3>
+            `;
+
+            updateRemainingCount();
+
+        } else if(!wasLive && playersLoaded) {
+
+            current = null;
+            remaining = [...players];
+            unsoldPool = [];
+
+            nextPlayer();
+
+        } else if(auctionLive && playersLoaded && !current) {
+
+            nextPlayer();
+
+        }
+
+        sellBtn.disabled = !isAdmin || !auctionLive;
+
+    },
+
+    error => {
+
+        console.error("Auction state listener error:",error);
+
+        alert("Unable to synchronize auction status.");
+
+    }
+);
+
+
+/* =====================================
+   TOGGLE AUCTION
+   SAVE STATUS TO FIREBASE
+===================================== */
+
+window.toggleAuction = async () => {
+
+    if(!isAdmin) {
+        return alert("Admin only");
+    }
+
+    try {
+
+        await setDoc(
+            doc(db,"settings","auction"),
+            {
+                live:!auctionLive,
+                updatedAt:Date.now()
+            },
+            {merge:true}
+        );
+
+    } catch(error) {
+
+        console.error("Auction toggle error:",error);
+
+        alert("Unable to change auction status. Please try again.");
 
     }
 
