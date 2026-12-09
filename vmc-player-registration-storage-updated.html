@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VMC Cricketer's</title>
+
+<style>
+*{box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{margin:0;background:#0b1c2d;color:#fff;min-height:100vh;display:flex;flex-direction:column}
+header,footer{background:linear-gradient(90deg,#1e3c72,#2a5298);padding:14px;display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+header a{background:#ffd700;color:#000;padding:6px 14px;border-radius:20px;text-decoration:none;font-size:14px}
+footer{position:fixed;bottom:0;width:100%;justify-content:center}
+main{flex:1;padding:16px;padding-bottom:90px}
+.announce{background:linear-gradient(135deg,#102840,#173d61);border-left:6px solid #ffd700;border-radius:12px;padding:12px 14px;margin-bottom:16px;box-shadow:0 0 12px rgba(0,0,0,.35)}
+.announce h3{margin:0 0 6px;color:red}
+.announce h5{margin:0;font-size:14px;color:#ffd700}
+form{max-width:420px;margin:auto;background:#102840;padding:16px;border-radius:14px}
+label{display:block;margin-top:12px}
+input,select,textarea,button{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:none}
+button{margin-top:16px;background:#ffd700;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
+.photo-box{text-align:center;margin-bottom:10px}
+.preview{width:120px;height:120px;border-radius:50%;object-fit:cover;background:#fff;display:none;margin:auto}
+.upload-text{margin-top:6px;font-size:13px;color:#9ad1ff}
+.qr-box{text-align:center;margin:14px 0}
+.qr-box img{width:180px;background:#fff;padding:6px}
+.loader-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:999}
+.loader-box{background:#102840;padding:30px 40px;border-radius:14px;text-align:center}
+.spinner{width:50px;height:50px;border:5px solid #ccc;border-top:5px solid #ffd700;border-radius:50%;animation:spin 1s linear infinite;margin:auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error-text{color:#ff4d4d;font-size:13px;margin-top:5px}
+.size-text{font-size:13px;margin-top:4px}
+.size-valid{color:#00ff88}
+.size-warning{color:#ff4d4d}
+@keyframes pop{0%{transform:scale(0)}80%{transform:scale(1.2)}100%{transform:scale(1)}}
+.success-overlay{position:fixed;inset:0;background:radial-gradient(circle at center,#0b1c2d,#000);display:none;align-items:center;justify-content:center;z-index:2000;animation:fadeIn .6s ease forwards}
+.success-box{text-align:center;animation:slideUp .8s ease forwards;padding:20px}
+.success-logo{width:120px;height:120px;border-radius:50%;object-fit:cover;border:4px solid #ffd700;box-shadow:0 0 25px #ffd700;animation:logoPop .8s ease forwards}
+.success-box h2{margin-top:20px;font-size:22px;color:#ffd700}
+.success-box p{margin-top:8px;color:#9ad1ff}
+.success-check{font-size:50px;color:#00ff88;margin-top:20px;animation:pop .6s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes logoPop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+#celebrationCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2001}
+</style>
+</head>
+
+<body>
+<header>
+  <div>🏏 Player Registration</div>
+</header>
+
+<main>
+<div class="announce">
+  <h3>🏏 VMC Cricketer's Presents "PREMIER LEAGUE 2026" 🏆</h3>
+  <h5>🎂 Celebrating Suresh Gowdru's Birthday with the "SUBEDAR PALYA CUP" – A Day & Night Long Pitch Cricket Tournament! 🔥 | 📅 Last Date to Register: 7th December 2026. Register Now! 🏏</h5>
+</div>
+
+<form id="regForm">
+  <div class="upload-text">Upload Profile Photo</div>
+  <div class="photo-box">
+    <img id="preview" class="preview" alt="Profile photo preview">
+    <input id="photo" type="file" accept="image/*" required>
+    <div id="photoSize" class="size-text"></div>
+    <div id="photoError" class="error-text"></div>
+  </div>
+
+  <label>Full Name</label>
+  <input id="name" placeholder="Enter Name" required>
+
+  <label>Mobile</label>
+  <input id="mobile" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="Enter 10-digit Mobile Number" required>
+  <div id="mobileError" class="error-text"></div>
+
+  <label>Role</label>
+  <select id="role" required>
+    <option value="">Select</option>
+    <option>Batsman</option>
+    <option>Bowler</option>
+    <option>All-Rounder</option>
+    <option>Wicket -Keeper Batsman</option>
+  </select>
+
+  <label>Aadhaar Number</label>
+  <input id="batting" type="text" inputmode="numeric" maxlength="12" pattern="[0-9]{12}" placeholder="Enter 12-digit Aadhaar Number" required>
+  <div id="aadhaarError" class="error-text"></div>
+
+  <label>Jersey Size</label>
+  <select id="bowling" required>
+    <option value="">Select Jersey Size</option>
+    <option value="M">M</option>
+    <option value="L">L</option>
+    <option value="XL">XL</option>
+    <option value="XXL">XXL</option>
+    <option value="XXXL">XXXL</option>
+    <option value="XXXXL">XXXXL</option>
+  </select>
+
+  <label>DOB</label>
+  <input id="dob" type="date" required>
+
+  <label>PinCode</label>
+  <select id="address" required>
+    <option value="">Select PinCode</option>
+    <option value="560022">560022</option>
+    <option value="560054">560054</option>
+  </select>
+
+  <h3>💳 Payment Section :</h3>
+  <label>Pay the Registration Fee Rs.600 Only</label>
+  <br>
+  <label>Pay Using UPI ID : 9632909526-2@ybl <br>or<br> Use Below Scanner</label>
+
+  <div class="qr-box">
+    <img src="assets/images/Cricket Season 1 Registration Closed.png" alt="Payment QR code">
+    <p>Note : Upload receipt after payment</p>
+  </div>
+
+  <label>Receipt</label>
+  <input id="receipt" type="file" accept="image/*" required>
+  <div id="receiptSize" class="size-text"></div>
+  <div id="receiptError" class="error-text"></div>
+
+  <label>UTR Number</label>
+  <input id="utr" type="text" inputmode="numeric" maxlength="12" pattern="[0-9]{12}" placeholder="Enter 12-digit UTR Number" required>
+  <div id="utrError" class="error-text"></div>
+
+  <button type="submit">🚀 Submit Registration</button>
+  <button type="reset" id="resetFormBtn" style="background:#ff4d4d;color:#fff;margin-top:10px;font-weight:bold">🔄 Reset Form</button>
+</form>
+</main>
+
+<footer>🏏 VMC Cricketer's © 2026 | Developed By KBU Software Pvt Ltd.</footer>
+
+<div class="loader-overlay" id="loader">
+  <div class="loader-box">
+    <div class="spinner"></div>
+    <p style="margin-top:14px">Uploading… Please wait</p>
+  </div>
+</div>
+
+<canvas id="celebrationCanvas"></canvas>
+
+<div id="successScreen" class="success-overlay">
+  <div class="success-box">
+    <img src="assets/images/VMC Logo.jpeg" class="success-logo" alt="VMC Logo">
+    <h2 id="successTitle">Registration Successful 🎉</h2>
+    <p id="successSubText">Welcome to VMC Cricketer's Season-1</p>
+    <div class="success-check">✔</div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDoc,
+  doc,
+  onSnapshot,
+  setDoc,
+  runTransaction
+} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytes,
+  getDownloadURL,
+  deleteObject
+} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-storage.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
+  authDomain: "vmccricketers-6fefc.firebaseapp.com",
+  projectId: "vmccricketers-6fefc",
+  storageBucket: "vmccricketers-6fefc.firebasestorage.app",
+  messagingSenderId: "335045315116",
+  appId: "1:335045315116:web:99763743f256d730465f89"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+const regForm = document.getElementById("regForm");
+const params = new URLSearchParams(window.location.search);
+const isAdminLink = params.get("access") === "admin";
+
+if (isAdminLink) {
+  const dashboardBtn = document.createElement("a");
+  dashboardBtn.href = "index.html";
+  dashboardBtn.innerText = "Dashboard";
+  dashboardBtn.style.cssText = "background:#ffd700;color:#000;padding:6px 14px;border-radius:20px;text-decoration:none;font-size:14px";
+  document.querySelector("header").appendChild(dashboardBtn);
+}
+
+const submitBtn = regForm.querySelector("button[type='submit']");
+onSnapshot(doc(db, "settings", "registration"), snap => {
+  if (!snap.exists()) return;
+  if (snap.data().open === false) {
+    submitBtn.disabled = true;
+    submitBtn.style.background = "#777";
+    submitBtn.innerText = "Registration Closed";
+  } else {
+    submitBtn.disabled = false;
+    submitBtn.style.background = "#ffd700";
+    submitBtn.innerText = "🚀 Submit Registration";
+  }
+}, error => console.error("Registration settings listener failed:", error));
+
+const photo = document.getElementById("photo");
+const preview = document.getElementById("preview");
+const receipt = document.getElementById("receipt");
+const loader = document.getElementById("loader");
+const photoError = document.getElementById("photoError");
+const receiptError = document.getElementById("receiptError");
+const photoSize = document.getElementById("photoSize");
+const receiptSize = document.getElementById("receiptSize");
+const nameInput = document.getElementById("name");
+const mobileInput = document.getElementById("mobile");
+const mobileError = document.getElementById("mobileError");
+const roleInput = document.getElementById("role");
+const aadhaarInput = document.getElementById("batting");
+const jerseyInput = document.getElementById("bowling");
+const dobInput = document.getElementById("dob");
+const pinCodeInput = document.getElementById("address");
+const aadhaarError = document.getElementById("aadhaarError");
+const utrInput = document.getElementById("utr");
+const utrError = document.getElementById("utrError");
+
+const MAX_IMAGE_SIZE = 200 * 1024;
+const REGISTRATION_ERROR_MESSAGE = "Server or Network Issue, Please try after sometime.";
+
+regForm.addEventListener("reset", () => {
+  setTimeout(() => {
+    preview.src = "";
+    preview.style.display = "none";
+    photoError.textContent = "";
+    receiptError.textContent = "";
+    mobileError.textContent = "";
+    utrError.textContent = "";
+    aadhaarError.textContent = "";
+    photoSize.textContent = "";
+    receiptSize.textContent = "";
+    photoSize.className = "size-text";
+    receiptSize.className = "size-text";
+  }, 0);
+});
+
+mobileInput.addEventListener("input", () => mobileError.textContent = "");
+
+utrInput.addEventListener("input", () => {
+  utrInput.value = utrInput.value.replace(/\D/g, "").slice(0, 12);
+  utrError.textContent = "";
+});
+
+aadhaarInput.addEventListener("input", () => {
+  aadhaarInput.value = aadhaarInput.value.replace(/\D/g, "").slice(0, 12);
+  aadhaarError.textContent = "";
+});
+
+function formatFileSize(bytes) {
+  return (bytes / 1024).toFixed(0) + " KB";
+}
+
+function validateFileSize(file) {
+  return !!file && file.size <= MAX_IMAGE_SIZE;
+}
+
+function toBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error("Could not read image file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+photo.addEventListener("change", () => {
+  const file = photo.files[0];
+  photoError.textContent = "";
+  photoSize.textContent = "";
+  if (!file) return;
+
+  const sizeText = "Uploaded: " + formatFileSize(file.size);
+  if (!validateFileSize(file)) {
+    photoSize.textContent = sizeText;
+    photoSize.className = "size-text size-warning";
+    photoError.textContent = "Profile Photo must not exceed 200 KB.";
+    photo.value = "";
+    preview.style.display = "none";
+    preview.src = "";
+    return;
+  }
+
+  photoSize.textContent = sizeText;
+  photoSize.className = "size-text size-valid";
+  const reader = new FileReader();
+  reader.onload = e => {
+    preview.src = e.target.result;
+    preview.style.display = "block";
+  };
+  reader.onerror = () => {
+    photoError.textContent = "Unable to preview this photo. Please choose another image.";
+  };
+  reader.readAsDataURL(file);
+});
+
+receipt.addEventListener("change", () => {
+  const file = receipt.files[0];
+  receiptError.textContent = "";
+  receiptSize.textContent = "";
+  if (!file) return;
+
+  const sizeText = "Uploaded: " + formatFileSize(file.size);
+  if (!validateFileSize(file)) {
+    receiptSize.textContent = sizeText;
+    receiptSize.className = "size-text size-warning";
+    receiptError.textContent = "Receipt must not exceed 200 KB.";
+    receipt.value = "";
+    return;
+  }
+
+  receiptSize.textContent = sizeText;
+  receiptSize.className = "size-text size-valid";
+});
+
+function normalizeRegistrationMobile(value) {
+  let mobile = String(value || "").replace(/\D/g, "");
+  if (mobile.length === 12 && mobile.startsWith("91")) mobile = mobile.slice(2);
+  return mobile;
+}
+
+async function isMobileApproved(mobile) {
+  const settingsRef = doc(db, "settings", "registration");
+  const settingsSnap = await getDoc(settingsRef);
+
+  if (!settingsSnap.exists()) throw new Error("Registration settings not found");
+
+  const settings = settingsSnap.data();
+  if (settings.open === false) return false;
+
+  const numberRef = doc(db, "approvedNumbers", mobile);
+  const numberSnap = await getDoc(numberRef);
+  const status = numberSnap.exists()
+    ? String(numberSnap.data().status || "").toUpperCase()
+    : "";
+
+  if (status === "BLOCKED") return false;
+  if (settings.allowAllNumbers === true) return true;
+  return status === "APPROVED";
+}
+
+function startCelebration() {
+  const canvas = document.getElementById("celebrationCanvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  let particles = [];
+  let running = true;
+
+  function createFirework() {
+    const x = Math.random() * canvas.width;
+    const y = Math.random() * canvas.height * 0.55;
+    const colors = ["#FFD700", "#FF3131", "#00FFFF", "#FF69B4", "#00FF88", "#FFFFFF"];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+
+    for (let i = 0; i < 65; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 5 + 1;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 100,
+        color
+      });
+    }
+  }
+
+  function animate() {
+    if (!running) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (Math.random() < 0.07) createFirework();
+
+    particles.forEach((p, index) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.035;
+      p.life--;
+      ctx.globalAlpha = p.life / 100;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      if (p.life <= 0) particles.splice(index, 1);
+    });
+
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+
+  setTimeout(() => {
+    running = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }, 7000);
+}
+
+regForm.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  aadhaarError.textContent = "";
+  const aadhaarNumber = aadhaarInput.value.trim();
+  if (!/^[0-9]{12}$/.test(aadhaarNumber)) {
+    aadhaarError.textContent = "Please enter a valid 12-digit Aadhaar Number.";
+    aadhaarInput.focus();
+    return;
+  }
+
+  utrError.textContent = "";
+  const utrNumber = utrInput.value.trim();
+  if (!/^[0-9]{12}$/.test(utrNumber)) {
+    utrError.textContent = "Please enter a valid 12-digit UTR number.";
+    utrInput.focus();
+    return;
+  }
+
+  mobileError.textContent = "";
+  const normalizedMobile = normalizeRegistrationMobile(mobileInput.value);
+  if (!/^[6-9][0-9]{9}$/.test(normalizedMobile)) {
+    mobileError.textContent = "Please enter a valid 10-digit mobile number.";
+    mobileInput.focus();
+    return;
+  }
+  mobileInput.value = normalizedMobile;
+
+  if (!photo.files[0] || !receipt.files[0]) {
+    alert("Please upload all images");
+    return;
+  }
+  if (!validateFileSize(photo.files[0])) {
+    photoError.textContent = "Profile Photo must not exceed 200 KB.";
+    return;
+  }
+  if (!validateFileSize(receipt.files[0])) {
+    receiptError.textContent = "Receipt must not exceed 200 KB.";
+    return;
+  }
+
+  if (!regForm.reportValidity()) return;
+
+  let uploadedProfilePhotoRef = null;
+  let playerRecordSaved = false;
+
+  loader.style.display = "flex";
+  submitBtn.disabled = true;
+
+  try {
+    loader.querySelector("p").textContent = "Checking mobile number...";
+    const approved = await isMobileApproved(normalizedMobile);
+
+    if (!approved) {
+      mobileError.textContent = REGISTRATION_ERROR_MESSAGE;
+      alert(REGISTRATION_ERROR_MESSAGE);
+      return;
+    }
+
+    loader.querySelector("p").textContent = "Preparing images...";
+    const profilePhotoFile = photo.files[0];
+    const photo64 = await toBase64(profilePhotoFile);
+    const receipt64 = await toBase64(receipt.files[0]);
+
+    // Upload the profile image to Firebase Storage.
+    loader.querySelector("p").textContent = "Uploading profile photo...";
+    const safeExtension = (profilePhotoFile.name.split(".").pop() || "jpg")
+      .toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+
+    uploadedProfilePhotoRef = storageRef(
+      storage,
+      "profilePhotos/" + normalizedMobile + "_" + Date.now() + "." + safeExtension
+    );
+
+    await uploadBytes(uploadedProfilePhotoRef, profilePhotoFile, {
+      contentType: profilePhotoFile.type || "application/octet-stream",
+      customMetadata: { mobile: normalizedMobile }
+    });
+
+    const photoUrl = await getDownloadURL(uploadedProfilePhotoRef);
+
+    const registrationRef = doc(db, "registrationNumbers", normalizedMobile);
+    const utrRef = doc(db, "registrationUTRs", utrNumber);
+    const playerRef = doc(collection(db, "players"));
+    const counterRef = doc(db, "settings", "playerCounter");
+
+    let playerId = "";
+
+    loader.querySelector("p").textContent = "Saving registration...";
+
+    await runTransaction(db, async transaction => {
+      const existingRegistration = await transaction.get(registrationRef);
+      const existingUTR = await transaction.get(utrRef);
+      const counterSnap = await transaction.get(counterRef);
+
+      if (existingRegistration.exists()) throw new Error("MOBILE_ALREADY_REGISTERED");
+      if (existingUTR.exists()) throw new Error("UTR_ALREADY_REGISTERED");
+      if (!counterSnap.exists()) throw new Error("PLAYER_COUNTER_NOT_INITIALIZED");
+
+      const lastNumber = Number(counterSnap.data().lastNumber);
+      if (!Number.isSafeInteger(lastNumber) || lastNumber < 0) {
+        throw new Error("INVALID_PLAYER_COUNTER");
+      }
+
+      const nextNumber = lastNumber + 1;
+      playerId = "VMC" + String(nextNumber).padStart(3, "0");
+
+      transaction.update(counterRef, { lastNumber: nextNumber });
+
+      transaction.set(registrationRef, {
+        mobile: normalizedMobile,
+        playerDocId: playerRef.id,
+        playerId,
+        name: nameInput.value.trim(),
+        registeredAt: Date.now()
+      });
+
+      transaction.set(utrRef, {
+        utr: utrNumber,
+        playerDocId: playerRef.id,
+        playerId,
+        name: nameInput.value.trim(),
+        registeredAt: Date.now()
+      });
+
+      transaction.set(playerRef, {
+        playerId,
+        name: nameInput.value.trim(),
+        mobile: normalizedMobile,
+        utr: utrNumber,
+        role: roleInput.value,
+        aadhaarNumber,
+        jerseySize: jerseyInput.value,
+        dob: dobInput.value,
+        pinCode: pinCodeInput.value,
+
+        // Keep old Base64 field for existing auction/scoreboard pages.
+        photo: photo64,
+
+        // New hosted Firebase Storage link for Excel and other pages.
+        photoUrl,
+
+        // Keep existing receipt storage format unchanged.
+        receipt: receipt64,
+
+        sold: false,
+        createdAt: Date.now()
+      });
+    });
+
+    playerRecordSaved = true;
+    // Do not delete the uploaded image: Firestore now stores its URL.
+    uploadedProfilePhotoRef = null;
+
+    // Save birthday (non-critical operation).
+    try {
+      await setDoc(doc(db, "playerBirthdays", normalizedMobile), {
+        name: nameInput.value.trim(),
+        mobile: normalizedMobile,
+        dob: dobInput.value,
+        updatedAt: Date.now()
+      });
+    } catch (birthdayError) {
+      console.error("Birthday save failed:", birthdayError);
+    }
+
+    // Dashboard notification (non-critical operation).
+    try {
+      await addDoc(collection(db, "notifications"), {
+        title: "🆕 New Player Registered",
+        body: nameInput.value.trim() + " has registered for VMC Premier League 2026 🏏",
+        time: Date.now(),
+        type: "player_registration"
+      });
+    } catch (notificationError) {
+      console.error("Notification failed:", notificationError);
+    }
+
+    loader.querySelector("p").textContent = "Registration completed!";
+    loader.style.display = "none";
+
+    const userName = nameInput.value.trim();
+    document.getElementById("successTitle").innerText =
+      userName + ", Your Registration Successfully Completed 🎉";
+    document.getElementById("successSubText").innerText =
+      "Your Player ID : " + playerId + " | Welcome to VMC Cricketer's Season-1";
+    document.getElementById("successScreen").style.display = "flex";
+
+    startCelebration();
+
+    if (isAdminLink) {
+      setTimeout(() => {
+        window.location.href = "index.html";
+      }, 8000);
+    }
+
+  } catch (err) {
+    console.error("Registration Error:", err);
+
+    // Only remove the uploaded file if the player transaction did not save.
+    if (uploadedProfilePhotoRef && !playerRecordSaved) {
+      try {
+        await deleteObject(uploadedProfilePhotoRef);
+      } catch (cleanupError) {
+        console.warn("Profile photo cleanup failed:", cleanupError);
+      }
+    }
+
+    if (err.message === "MOBILE_ALREADY_REGISTERED") {
+      alert("⚠️ This mobile number is already registered!\n\nOne mobile number can register only once.");
+      mobileInput.focus();
+    } else if (err.message === "UTR_ALREADY_REGISTERED") {
+      utrError.textContent = "This UTR number has already been used. Please enter a different UTR number.";
+      utrInput.focus();
+    } else if (err.message === "PLAYER_COUNTER_NOT_INITIALIZED") {
+      alert("Player counter is not initialized. Please contact the administrator.");
+    } else if (err.message === "INVALID_PLAYER_COUNTER") {
+      alert("Player counter value is invalid. Please contact the administrator.");
+    } else {
+      alert("❌ Registration failed: " + (err.message || "Unknown error"));
+    }
+  } finally {
+    loader.style.display = "none";
+
+    // If registration succeeded, leave the success screen visible.
+    if (!document.getElementById("successScreen").style.display ||
+        document.getElementById("successScreen").style.display === "none") {
+      submitBtn.disabled = false;
+    }
+  }
+});
+</script>
+
+<script type="module">
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+
+const pushApp = getApps().length ? getApp() : initializeApp({
+  apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
+  authDomain: "vmccricketers-6fefc.firebaseapp.com",
+  projectId: "vmccricketers-6fefc",
+  storageBucket: "vmccricketers-6fefc.firebasestorage.app",
+  messagingSenderId: "335045315116",
+  appId: "1:335045315116:web:99763743f256d730465f89"
+});
+const pushDb = getFirestore(pushApp);
+
+window.addEventListener("load", async () => {
+  console.log("🔥 Push init started");
+
+  if (!window.Capacitor) {
+    console.log("❌ Not app environment");
+    return;
+  }
+
+  try {
+    const { PushNotifications } = Capacitor.Plugins;
+    const perm = await PushNotifications.requestPermissions();
+
+    if (perm.receive !== "granted") {
+      alert("Enable notifications bro");
+      return;
+    }
+
+    await PushNotifications.register();
+
+    PushNotifications.addListener("registration", async token => {
+      console.log("🔥 TOKEN:", token.value);
+      try {
+        await setDoc(doc(pushDb, "fcmTokens", token.value), {
+          token: token.value,
+          createdAt: Date.now()
+        });
+        console.log("✅ Token saved");
+      } catch (error) {
+        console.log("❌ Save failed", error);
+      }
+    });
+  } catch (error) {
+    console.error("Push notification initialization failed:", error);
+  }
+});
+</script>
+</body>
+</html>

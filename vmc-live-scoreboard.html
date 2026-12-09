@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VMC Cricketer's - Live Team Scoreboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif}
+body{min-height:100vh;background:linear-gradient(135deg,#25205f,#5143b8);color:#183451;display:flex;flex-direction:column}
+header{background:linear-gradient(110deg,#1261a0,#247fbd);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 3px 12px #0003}
+header h2{font-size:20px;color:#fff}
+.dashboard-btn{background:#fff;color:#145b91;padding:8px 16px;border-radius:20px;font-weight:bold;text-decoration:none;white-space:nowrap}
+.heading{text-align:center;padding:25px 10px 12px}
+.heading h1{color:#fff;font-size:25px;letter-spacing:1px}
+.heading p{color:#e0dcff;font-size:12px;margin-top:7px;letter-spacing:2px;font-weight:600}
+#syncStatus{text-align:center;color:#e8e5ff;font-size:12px;padding:5px 12px 12px}
+#teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:15px;width:100%;flex:1;align-content:start}
+.team{background:linear-gradient(145deg,#fff,#f2f8ff);border:1px solid #d4ccff;border-radius:15px;padding:15px;box-shadow:0 4px 13px #0003;min-width:0}
+.team-top{display:flex;align-items:center;gap:11px}
+.team-logo{width:48px;height:48px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid #d5e3ef;flex-shrink:0}
+.team-name{font-size:14px;font-weight:800;color:#174b73;text-transform:uppercase;overflow-wrap:anywhere}
+.team-balance{margin-top:5px;color:#1266a2;font-size:18px;font-weight:800}
+.balance-label{font-size:9px;letter-spacing:1.5px;color:#527b9c;font-weight:800}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.stat{background:#edf6ff;border:1px solid #c9e1f3;border-radius:10px;padding:10px;text-align:center}
+.stat strong{display:block;color:#1266a2;font-size:20px}
+.stat span{display:block;color:#527b9c;font-size:10px;font-weight:800;letter-spacing:.7px;margin-top:3px}
+.progress{height:8px;background:#dce8f2;border-radius:20px;overflow:hidden;margin-top:12px}
+.progress>div{height:100%;background:linear-gradient(90deg,#1684c5,#25b47b);border-radius:20px;transition:width .25s}
+.capacity{font-size:11px;font-weight:800;margin-top:7px;color:#527b9c}
+.status-message{grid-column:1/-1;text-align:center;padding:28px;color:#fff}
+#errorMessage{text-align:center;color:#ffe0e0;font-size:12px;padding:0 12px 10px}
+footer{background:#1261a0;text-align:center;padding:14px;margin-top:auto;font-size:12px;color:#fff}
+@media(max-width:600px){header{padding:12px}header h2{font-size:15px}.heading h1{font-size:21px}#teams{grid-template-columns:1fr;padding:10px;gap:10px}.team{padding:13px}}
+</style>
+</head>
+<body>
+<header><h2>🏏 VMC Cricketer's</h2><a class="dashboard-btn" href="index.html">Dashboard</a></header>
+<section class="heading"><h1>VMC PREMIER LEAGUE</h1><p>LIVE TEAM SCOREBOARD</p></section>
+<div id="syncStatus">Connecting to live auction data...</div>
+<div id="errorMessage"></div>
+<main id="teams"><div class="status-message">Loading teams...</div></main>
+<footer>🏏 VMC Cricketer's © 2026 | Developed By KBU Software Pvt Ltd.</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
+  authDomain: "vmccricketers-6fefc.firebaseapp.com",
+  projectId: "vmccricketers-6fefc",
+  storageBucket: "vmccricketers-6fefc.firebasestorage.app",
+  messagingSenderId: "335045315116",
+  appId: "1:335045315116:web:99763743f256d730465f89"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const TEAM_SIZE = 14;
+
+const TEAMS = [
+  {name:"Fiza Tuskers",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865312/fiza.jpg"},
+  {name:"Jupiter",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865309/Jupiter.jpg"},
+  {name:"Emerging",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/emerging1.jpg"},
+  {name:"Muuscle Sense",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/muuscle.jpg"},
+  {name:"Muskan XI",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795612507/Muskan.jpg"},
+  {name:"SR Kings",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/SR_Kings.jpg"},
+  {name:"Royal Challangers",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/RC.jpg"},
+  {name:"Ryan Cricketers",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/Ryan.jpg"},
+  {name:"MSK",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215925/Msk.jpg"},
+  {name:"Mahima XI",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796218572/Mahima_Team_logo.jpg"}
+];
+
+const teamsDiv = document.getElementById("teams");
+const syncStatus = document.getElementById("syncStatus");
+const errorMessage = document.getElementById("errorMessage");
+
+let rosterByTeam = {};
+let rosterLoaded = false;
+let rosterFromServer = false;
+
+const normalize = value => String(value || "").trim().toLowerCase();
+const money = value => "₹" + Number(value || 0).toLocaleString("en-IN");
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+
+function render() {
+  if (!rosterLoaded) {
+    teamsDiv.innerHTML = '<div class="status-message">Loading live team information...</div>';
+    return;
+  }
+
+  teamsDiv.innerHTML = TEAMS.map(team => {
+    const key = normalize(team.name);
+    const teamRoster = rosterByTeam[key] || { count: 0, spent: 0 };
+    const count = teamRoster.count;
+    const remaining = Math.max(TEAM_SIZE - count, 0);
+    // Match the currently running auction page: budget minus sum of teamPlayers.amount.
+    const balance = Math.max(0, 100000 - teamRoster.spent);
+    const balanceText = money(balance);
+    const percent = Math.min((count / TEAM_SIZE) * 100, 100);
+
+    return `
+      <article class="team">
+        <div class="team-top">
+          <img class="team-logo" src="${escapeHTML(team.logo)}" alt="${escapeHTML(team.name)}">
+          <div style="min-width:0">
+            <div class="team-name">${escapeHTML(team.name)}</div>
+            <div class="balance-label">REMAINING TEAM BALANCE</div>
+            <div class="team-balance">${balanceText}</div>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><strong>${count}</strong><span>PLAYERS TAKEN</span></div>
+          <div class="stat"><strong>${remaining}</strong><span>PLAYERS LEFT TO TAKE</span></div>
+        </div>
+        <div class="progress"><div style="width:${percent}%"></div></div>
+        <div class="capacity">${count} of ${TEAM_SIZE} players selected</div>
+      </article>`;
+  }).join("");
+
+  syncStatus.textContent = rosterFromServer
+    ? "✓ Live and synchronized with the auction page"
+    : "Connected — waiting for Firebase server confirmation";
+}
+
+// IMPORTANT: Match the currently running auction.html exactly.
+// The auction page calculates each team's remaining balance as:
+// 100000 - sum of teamPlayers.amount for that team.
+// Therefore this page deliberately does NOT read teams.money.
+onSnapshot(collection(db, "teamPlayers"), snapshot => {
+  rosterByTeam = {};
+  snapshot.forEach(docSnap => {
+    const record = docSnap.data();
+    const key = normalize(record.teamName);
+    if (!key || !TEAMS.some(team => normalize(team.name) === key)) return;
+
+    if (!rosterByTeam[key]) rosterByTeam[key] = { count: 0, spent: 0 };
+    rosterByTeam[key].count += 1;
+    const amount = Number(record.amount);
+    if (Number.isFinite(amount)) rosterByTeam[key].spent += amount;
+  });
+
+  rosterLoaded = true;
+  rosterFromServer = !snapshot.metadata.fromCache;
+  errorMessage.textContent = "";
+  render();
+}, error => {
+  console.error("Auction roster listener error:", error);
+  syncStatus.textContent = "Firebase sync failed";
+  errorMessage.textContent = "Could not load auction purchases: " + (error.message || error.code);
+});
+</script>
+</body>
+</html>

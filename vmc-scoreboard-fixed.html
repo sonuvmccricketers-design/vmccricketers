@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VMC Cricketer's - Team Scoreboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif}html,body{min-height:100%}
+body{background:#473BB1;color:#183451;display:flex;flex-direction:column;min-height:100vh}
+header{background:linear-gradient(110deg,#1261a0,#247fbd);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 3px 12px rgba(22,83,130,.2)}
+header h2{font-size:20px;color:#fff}.dashboard-btn{background:#fff;color:#145b91;padding:8px 16px;border-radius:20px;font-weight:bold;text-decoration:none;white-space:nowrap}
+.heading{text-align:center;padding:25px 10px 15px}.heading h2{color:#fff;font-size:25px;letter-spacing:1.5px}.heading p{color:#e0dcff;font-size:12px;margin-top:7px;letter-spacing:2px;font-weight:600}
+.admin-label{display:none;width:max-content;margin:8px auto;padding:7px 17px;border-radius:20px;background:#d7f8e7;color:#147747;font-size:12px;font-weight:bold;border:1px solid #77d5a5}
+#teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:15px;width:100%;flex:1;align-content:start}
+.team{background:linear-gradient(145deg,#fff,#f4faff);border:1px solid #d4ccff;border-radius:15px;padding:13px;min-width:0;box-shadow:0 4px 13px rgba(0,0,0,.18);transition:transform .2s,box-shadow .2s}
+.team:hover{transform:translateY(-2px);box-shadow:0 7px 18px rgba(0,0,0,.25);border-color:#b9adff}
+.team-top{display:flex;align-items:center;justify-content:space-between;gap:7px}.team-info{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.team-logo{width:45px;height:45px;border-radius:10px;object-fit:cover;background:#fff;border:2px solid #9ac9e7;flex-shrink:0}
+.team-name{font-size:14px;font-weight:bold;color:#174b73;text-transform:uppercase;overflow-wrap:anywhere}.team-stats{font-size:11px;color:#527b9c;margin-top:7px}.player-count{font-weight:bold;color:#147ac0;font-size:14px}
+.capacity-status{display:inline-block;margin-top:6px;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:bold}.capacity-complete{background:#d7f8e7;color:#147747;border:1px solid #77d5a5}.capacity-needed{background:#fff0cf;color:#a46500;border:1px solid #f0ca76}.capacity-extra{background:#ffe0e0;color:#b52d2d;border:1px solid #f1a4a4}
+.team-balance{min-width:90px;background:linear-gradient(145deg,#e8f5ff,#d6ecfb);border:1px solid #9bc9e8;border-radius:11px;padding:9px 6px;text-align:center;flex-shrink:0}
+.balance-label{font-size:9px;color:#527b9c;font-weight:bold;letter-spacing:1.5px}.balance-amount{font-size:15px;font-weight:bold;color:#1266a2;margin-top:5px;white-space:nowrap}.balance-error{font-size:10px;color:#d04444;margin-top:4px}
+.team-actions{display:flex;justify-content:flex-end;margin-top:10px}.pdf-button{background:linear-gradient(135deg,#167ac0,#105b98);color:#fff;border:none;border-radius:7px;padding:6px 10px;font-size:10px;font-weight:bold;cursor:pointer;box-shadow:0 2px 5px rgba(18,97,160,.2);transition:.2s}.pdf-button:hover{background:#084c83;transform:translateY(-1px)}.pdf-button:disabled{opacity:.6;cursor:wait;transform:none}
+.roster{margin-top:12px;border-top:1px solid #d1e5f2;padding-top:9px}.roster summary{cursor:pointer;color:#1676b5;font-size:12px;font-weight:bold;padding:5px 0}.player-list{list-style:none;margin-top:8px}
+.player-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #e1edf5;font-size:12px}
+.player-details{min-width:0;overflow-wrap:anywhere;color:#24445e}.player-price{color:#147ac0;white-space:nowrap;font-weight:bold}.move-select{max-width:125px;padding:6px;border-radius:7px;border:1px solid #9bc9e8;background:#fff;color:#174b73;font-size:11px}
+.no-players{color:#66849b;font-size:12px;padding:8px 0}.status-message{text-align:center;padding:25px;color:#fff;grid-column:1/-1}
+#errorMessage{text-align:center;color:#fff;font-size:13px;padding:8px}footer{background:#1261a0;text-align:center;padding:15px;margin-top:auto;font-size:13px;color:#fff}
+@media(max-width:600px){header h2{font-size:15px}header{padding:12px}#teams{grid-template-columns:1fr;padding:10px;gap:10px}.team{padding:11px}.team-name{font-size:14px}.team-logo{width:40px;height:40px}.balance-amount{font-size:14px}.move-select{max-width:115px}}
+</style>
+</head>
+<body>
+<header><h2>🏏 VMC Cricketer's</h2><a href="index.html" class="dashboard-btn">Dashboard</a></header>
+<div class="heading"><h2>VMC PREMIER LEAGUE</h2><p>LIVE TEAM SCOREBOARD</p></div>
+<div id="adminLabel" class="admin-label">ADMIN MODE</div><div id="errorMessage"></div>
+<div id="teams"><div class="status-message">Loading team scoreboard...</div></div>
+<footer>🏏 VMC Cricketer's © 2026 | Developed By KBU Software Pvt Ltd.</footer>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+import {getFirestore,collection,onSnapshot,doc,runTransaction,getDocs,query,where} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",authDomain:"vmccricketers-6fefc.firebaseapp.com",projectId:"vmccricketers-6fefc"};
+const app=initializeApp(firebaseConfig),db=getFirestore(app);
+const TEAM_SIZE=14,PDF_PLAYERS_PER_PAGE=25,PDF_COLUMNS=3,PDF_LOGO_URL="assets/images/VMC%20Logo.jpeg",TEAM_BUDGET=100000;
+const teamsDiv=document.getElementById("teams"),errorDiv=document.getElementById("errorMessage"),adminLabel=document.getElementById("adminLabel");
+const TEAMS=[
+{name:"Fiza Tuskers",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865312/fiza.jpg"},
+{name:"Jupiter",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865309/Jupiter.jpg"},
+{name:"Emerging",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/emerging1.jpg"},
+{name:"Muuscle Sense",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/muuscle.jpg"},
+{name:"Muskan XI",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795612507/Muskan.jpg"},
+{name:"SR Kings",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/SR_Kings.jpg"},
+{name:"Royal Challangers",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/RC.jpg"},
+{name:"Ryan Cricketers",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/Ryan.jpg"},
+{name:"MSK",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215925/Msk.jpg"},
+{name:"Mahima XI",logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796218572/Mahima_Team_logo.jpg"}];
+let soldPlayers=[],teamBalances={},playersLoaded=false,teamsLoaded=false,teamPlayersLoaded=false,playersServerSynced=false,teamsServerSynced=false,teamPlayersServerSynced=false,seedRunning=false;
+function isAdmin(){return localStorage.getItem("isAdmin")==="true"}
+function updateAdminDisplay(){adminLabel.style.display=isAdmin()?"block":"none";renderTeams()}
+function normalizeName(n){return String(n||"").trim().toLowerCase()}
+function optimizeImage(url){return url&&url.includes("res.cloudinary.com")?url.replace("/upload/","/upload/q_auto,f_auto/"):(url||"")}
+function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function formatMoney(n){return "₹"+Number(n||0).toLocaleString("en-IN")}
+function safeFileName(n){return String(n||"Team").replace(/[\\/:*?"<>|]/g,"").trim()}
+function getTeamPlayers(name){return soldPlayers.filter(p=>normalizeName(p.soldTeam)===normalizeName(name))}
+function getCapacityHTML(count){if(count===TEAM_SIZE)return `<div class="capacity-status capacity-complete">✓ ${count} / ${TEAM_SIZE} COMPLETE</div>`;if(count<TEAM_SIZE)return `<div class="capacity-status capacity-needed">NEED ${TEAM_SIZE-count} MORE · ${count}/${TEAM_SIZE}</div>`;return `<div class="capacity-status capacity-extra">${count-TEAM_SIZE} EXTRA · ${count}/${TEAM_SIZE}</div>`}
+function renderTeams(){
+ if(!playersLoaded||!teamsLoaded){teamsDiv.innerHTML='<div class="status-message">Loading team information...</div>';return}
+ const admin=isAdmin();teamsDiv.innerHTML="";
+ TEAMS.forEach(team=>{
+  const list=getTeamPlayers(team.name),count=list.length,balance=teamBalances[normalizeName(team.name)];
+  const balanceHTML=balance!==undefined?`<div class="balance-amount">${formatMoney(balance)}</div>`:`<div class="balance-error">Balance not found</div>`;
+  const playersHTML=count?list.map(p=>{
+   let move="";
+   if(admin){const opts=TEAMS.filter(d=>normalizeName(d.name)!==normalizeName(team.name)).map(d=>`<option value="${escapeHTML(d.name)}">${escapeHTML(d.name)}</option>`).join("");move=`<select class="move-select" data-player-id="${escapeHTML(p.id)}"><option value="">Move player</option>${opts}</select>`}
+   return `<li class="player-item"><div class="player-details"><span>${escapeHTML(p.name||"Unnamed Player")}</span> <span class="player-price">${formatMoney(p.soldAmount||0)}</span></div>${move}</li>`;
+  }).join(""):'<li class="no-players">No players yet</li>';
+  teamsDiv.insertAdjacentHTML("beforeend",`<div class="team"><div class="team-top"><div class="team-info"><img class="team-logo" loading="lazy" src="${escapeHTML(optimizeImage(team.logo))}" alt="${escapeHTML(team.name)}"><div style="min-width:0"><div class="team-name">${escapeHTML(team.name)}</div><div class="team-stats">Players: <span class="player-count">${count} / ${TEAM_SIZE}</span></div>${getCapacityHTML(count)}</div></div><div class="team-balance"><div class="balance-label">BALANCE</div>${balanceHTML}</div></div>${admin?`<div class="team-actions"><button type="button" class="pdf-button" data-team="${escapeHTML(team.name)}">↓ Download PDF</button></div>`:""}<details class="roster"><summary>View Players (${count})</summary><ul class="player-list">${playersHTML}</ul></details></div>`);
+ });
+}
+function loadImageAsBase64(url){return new Promise((resolve,reject)=>{if(!url)return reject(new Error("No image URL"));const img=new Image();img.crossOrigin="anonymous";img.onload=()=>{try{const c=document.createElement("canvas");c.width=img.naturalWidth||img.width;c.height=img.naturalHeight||img.height;c.getContext("2d").drawImage(img,0,0);resolve(c.toDataURL("image/jpeg",.85))}catch(e){reject(e)}};img.onerror=()=>reject(new Error("Image could not be loaded"));img.src=url})}
+async function addPDFLogo(pdf){if(!PDF_LOGO_URL)return;try{const d=await loadImageAsBase64(PDF_LOGO_URL);pdf.addImage(d,"JPEG",10,7,20,20)}catch(e){console.warn("PDF logo could not be loaded:",e)}}
+async function createPDFHeader(pdf,name,page,total){
+ const w=pdf.internal.pageSize.getWidth(),h=pdf.internal.pageSize.getHeight();pdf.setFillColor(12,35,68);pdf.rect(0,0,w,h,"F");pdf.setFillColor(238,133,49);pdf.rect(0,0,w,3,"F");await addPDFLogo(pdf);
+ pdf.setTextColor(255,255,255);pdf.setFont("helvetica","bold");pdf.setFontSize(17);pdf.text("VMC PREMIER LEAGUE SEASON 1",w/2,17,{align:"center"});
+ pdf.setTextColor(255,204,92);pdf.setFontSize(9);pdf.text("AUCTION PLAYER LIST BY NUMBER",w/2,24,{align:"center"});
+ pdf.setTextColor(255,255,255);pdf.setFontSize(13);pdf.text(name.toUpperCase(),w/2,33,{align:"center"});pdf.setDrawColor(238,133,49);pdf.setLineWidth(.6);pdf.line(10,37,w-10,37);
+ pdf.setTextColor(210,224,241);pdf.setFontSize(8);pdf.text("VMC Cricketer's | Developed By KBU Software Pvt Ltd.",w/2,h-7,{align:"center"});pdf.text(`Page ${page} of ${total}`,w-10,h-7,{align:"right"});
+}
+async function addPlayerCard(pdf,p,index,x,y,cw,ch){
+ pdf.setFillColor(24,54,91);pdf.setDrawColor(235,132,48);pdf.setLineWidth(.45);pdf.roundedRect(x,y,cw,ch,2,2,"FD");pdf.setFillColor(255,198,55);pdf.circle(x+5.5,y+5.5,3.5,"F");pdf.setTextColor(20,39,65);pdf.setFont("helvetica","bold");pdf.setFontSize(7);pdf.text(String(index),x+5.5,y+6.5,{align:"center"});
+ let loaded=false;if(p.photo){try{const d=await loadImageAsBase64(p.photo);pdf.addImage(d,"JPEG",x+2.5,y+11,15,10);loaded=true}catch(e){console.warn("Player photo unavailable:",p.name,e)}}
+ if(!loaded){pdf.setFillColor(45,83,123);pdf.roundedRect(x+2.5,y+11,15,10,1,1,"F");pdf.setTextColor(220,235,250);pdf.setFontSize(5.5);pdf.text("PLAYER",x+10,y+17,{align:"center"})}
+ pdf.setTextColor(255,255,255);pdf.setFont("helvetica","bold");pdf.setFontSize(8);pdf.text(pdf.splitTextToSize(String(p.name||"Unnamed Player"),cw-22).slice(0,2),x+20,y+6);
+ pdf.setTextColor(190,214,239);pdf.setFont("helvetica","normal");pdf.setFontSize(6.5);pdf.text(pdf.splitTextToSize(String(p.role||"Player"),cw-22).slice(0,1),x+20,y+14);
+ pdf.setTextColor(255,204,92);pdf.setFont("helvetica","bold");pdf.setFontSize(7);pdf.text("SOLD: "+formatMoney(p.soldAmount||0),x+20,y+20);
+}
+async function downloadTeamPDF(name,button){
+ if(!isAdmin()){alert("Only admin can download team PDFs ❌");renderTeams();return}
+ const team=TEAMS.find(t=>normalizeName(t.name)===normalizeName(name));if(!team)return alert("Team not found ❌");
+ const list=getTeamPlayers(team.name).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+ if(!list.length)return alert("No players available in "+team.name);
+ if(!window.jspdf?.jsPDF)return alert("PDF library is not loaded. Please refresh the page.");
+ const original=button.textContent;
+ try{
+  button.disabled=true;button.textContent="Preparing...";const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"}),w=pdf.internal.pageSize.getWidth(),margin=10,gap=4,cw=(w-margin*2-gap*(PDF_COLUMNS-1))/PDF_COLUMNS,ch=23,rowGap=3,startY=42,total=Math.ceil(list.length/PDF_PLAYERS_PER_PAGE);let num=0;
+  for(let page=0;page<total;page++){if(page)pdf.addPage();await createPDFHeader(pdf,team.name,page+1,total);const batch=list.slice(page*PDF_PLAYERS_PER_PAGE,(page+1)*PDF_PLAYERS_PER_PAGE);for(let i=0;i<batch.length;i++){num++;await addPlayerCard(pdf,batch[i],num,margin+(i%PDF_COLUMNS)*(cw+gap),startY+Math.floor(i/PDF_COLUMNS)*(ch+rowGap),cw,ch)}}
+  if(!isAdmin())return alert("Admin session expired. PDF download cancelled.");pdf.save(safeFileName(team.name)+"_VMC_Premier_League.pdf");
+ }catch(e){console.error("PDF generation:",e);alert("Unable to create PDF.\n"+(e.message||"Please try again."))}
+ finally{button.disabled=false;button.textContent=original}
+}
+teamsDiv.addEventListener("click",async e=>{const b=e.target.closest(".pdf-button");if(b)await downloadTeamPDF(b.dataset.team,b)});
+async function movePlayer(playerId,newTeamName){
+ if(!newTeamName)return;if(!isAdmin())throw new Error("Not authorized");
+ const destination=TEAMS.find(t=>normalizeName(t.name)===normalizeName(newTeamName));if(!destination)throw new Error("Invalid destination team");
+ if(!playersServerSynced||!teamsServerSynced||!teamPlayersServerSynced)throw new Error("Firebase data is still synchronizing. Try again.");
+ const playerRef=doc(db,"players",playerId);
+ const recordRef=doc(db,"teamPlayers","auction_"+playerId);
+ const records=await getDocs(query(collection(db,"teamPlayers"),where("playerId","==",playerId)));
+ if(records.empty)throw new Error("Auction record not found. Cannot safely transfer the player's team and balance.");
+ if(records.size>1)throw new Error("Duplicate auction records found for this player. Resolve duplicates before moving.");
+ const recordRefActual=records.docs[0].ref;
+ const player=getTeamPlayersFromSnapshot(playerId);
+ const shownName=player?.name||"this player";
+ const confirmMove=confirm(`Move ${shownName} to ${destination.name}?\n\nThe player's purchase amount will be refunded to the current team and deducted from the destination team's balance.`);
+ if(!confirmMove)return;
+ if(!isAdmin())throw new Error("Admin session expired");
+ await runTransaction(db,async tx=>{
+  const pSnap=await tx.get(playerRef),rSnap=await tx.get(recordRefActual);
+  if(!pSnap.exists()||!rSnap.exists())throw new Error("Player or auction record no longer exists");
+  const p=pSnap.data(),r=rSnap.data(),sourceName=p.soldTeam,amount=Number(r.amount);
+  if(p.sold!==true)throw new Error("Player is not marked as sold");
+  if(r.playerId!==playerId||normalizeName(r.teamName)!==normalizeName(sourceName))throw new Error("Player and auction record do not match. Refresh and try again.");
+  if(normalizeName(sourceName)===normalizeName(destination.name))throw new Error("Player is already in this team");
+  if(!Number.isFinite(amount)||amount<0)throw new Error("Invalid player purchase amount");
+  const sourceRef=doc(db,"teams",sourceName),destRef=doc(db,"teams",destination.name);
+  const sourceSnap=await tx.get(sourceRef),destSnap=await tx.get(destRef);
+  if(!sourceSnap.exists()||!destSnap.exists())throw new Error("Source or destination team balance is missing");
+  const sourceBalance=Number(sourceSnap.data().money),destBalance=Number(destSnap.data().money);
+  if(!Number.isFinite(sourceBalance)||!Number.isFinite(destBalance))throw new Error("Invalid team balance");
+  if(destBalance<amount)throw new Error("Destination team does not have enough balance");
+  const now=Date.now();
+  tx.update(sourceRef,{money:sourceBalance+amount,updatedAt:now});
+  tx.update(destRef,{money:destBalance-amount,updatedAt:now});
+  tx.update(playerRef,{soldTeam:destination.name});
+  tx.update(recordRefActual,{teamName:destination.name,movedAt:now});
+ });
+}
+function getTeamPlayersFromSnapshot(id){return soldPlayers.find(p=>p.id===id)}
+teamsDiv.addEventListener("change",async e=>{
+ const s=e.target.closest(".move-select");if(!s)return;const id=s.dataset.playerId,name=s.value;if(!name)return;s.disabled=true;
+ try{await movePlayer(id,name);alert("✅ Player moved successfully. Both team balances and rosters are updated.");}
+ catch(err){console.error("Player move:",err);alert("❌ Player move failed.\n\n"+(err.message||"Please try again."))}
+ finally{renderTeams()}
+});
+onSnapshot(collection(db,"players"),{includeMetadataChanges:true},snap=>{
+ soldPlayers=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.sold===true);playersLoaded=true;playersServerSynced=!snap.metadata.fromCache;errorDiv.textContent="";renderTeams();seedMissingBalances();
+},err=>{console.error("Players listener:",err);errorDiv.textContent="Unable to load players: "+(err.message||err.code)});
+onSnapshot(collection(db,"teams"),{includeMetadataChanges:true},snap=>{
+ teamBalances={};snap.forEach(d=>{const m=d.data().money;if(m!==undefined&&m!==null&&Number.isFinite(Number(m)))teamBalances[normalizeName(d.id)]=Number(m)});
+ teamsLoaded=true;teamsServerSynced=!snap.metadata.fromCache;renderTeams();seedMissingBalances();
+},err=>{console.error("Teams listener:",err);errorDiv.textContent="Unable to load team balances: "+(err.message||err.code)});
+onSnapshot(collection(db,"teamPlayers"),{includeMetadataChanges:true},snap=>{
+ teamPlayersLoaded=true;teamPlayersServerSynced=!snap.metadata.fromCache;seedMissingBalances();
+},err=>{console.error("Team player listener:",err);errorDiv.textContent="Unable to verify auction records: "+(err.message||err.code)});
+async function seedMissingBalances(){
+ if(seedRunning||!playersServerSynced||!teamsServerSynced||!teamPlayersServerSynced)return;
+ const missing=TEAMS.filter(t=>teamBalances[normalizeName(t.name)]===undefined);if(!missing.length)return;
+ seedRunning=true;
+ try{
+  const rosterSnap=await getDocs(collection(db,"teamPlayers"));
+  if(rosterSnap.metadata.fromCache)throw new Error("Team player records are not server-synchronized");
+  for(const team of missing){
+   const spent=rosterSnap.docs.reduce((sum,d)=>{const x=d.data();return normalizeName(x.teamName)===normalizeName(team.name)?sum+Number(x.amount||0):sum},0);
+   const initial=Math.max(0,TEAM_BUDGET-spent),ref=doc(db,"teams",team.name);
+   await runTransaction(db,async tx=>{const existing=await tx.get(ref);if(!existing.exists())tx.set(ref,{money:initial,createdAt:Date.now(),updatedAt:Date.now()})});
+  }
+ }catch(e){console.error("Missing balance initialization:",e);errorDiv.textContent="Could not initialize a missing team balance: "+(e.message||e.code)}
+ finally{seedRunning=false}
+}
+updateAdminDisplay();window.addEventListener("storage",e=>{if(e.key==="isAdmin")updateAdminDisplay()});
+</script>
+</body>
+</html>

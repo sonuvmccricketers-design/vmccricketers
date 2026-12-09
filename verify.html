@@ -1,489 +1,598 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>VMC Cricketer's</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 
 <style>
-body{
-  margin:0;
-  background:#0b1c2d;
-  color:#fff;
-  font-family:Segoe UI;
-}
-
-.header{
-  background:linear-gradient(90deg,#1e3c72,#2a5298);
-  padding:14px 20px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-}
-.header h2{ margin:0; font-size:18px; }
-
-.dashboard-btn{
-  background:#ffcc00;
-  color:#000;
-  border:none;
-  padding:8px 14px;
-  border-radius:20px;
-  font-weight:bold;
-  cursor:pointer;
-}
-
-.container{ padding:20px; }
-
-.pdf-btn{
-  background:#ffd700;
-  color:#000;
-  border:none;
-  padding:10px 16px;
-  border-radius:10px;
-  font-weight:bold;
-  cursor:pointer;
-  margin-bottom:14px;
-}
-
-.summary{
-  display:flex;
-  gap:12px;
-  flex-wrap:wrap;
-  margin-bottom:16px;
-}
-.sum-box{
-  background:#102840;
-  padding:10px 16px;
-  border-radius:10px;
-  font-weight:bold;
-}
-.pendingC{color:orange}
-.verifiedC{color:#5cb85c}
-.rejectedC{color:#d9534f}
-
-#list{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(340px,1fr));
-  gap:16px;
-}
-
-.card{
-  background:#102840;
-  border-radius:14px;
-  padding:16px;
-}
-
-.card img{
-  max-width:260px;
-  border-radius:10px;
-  margin-top:10px;
-}
-
-.status{ margin-top:8px; font-weight:bold; }
-.pending{color:orange}
-.verified{color:#5cb85c}
-.rejected{color:#d9534f}
-
-button.verify{ background:#5cb85c; }
-button.reject{ background:#d9534f; }
-button.deleteOne{ background:#ff8800; }
-
-.action-btn{
-  padding:8px 14px;
-  border:none;
-  border-radius:8px;
-  font-weight:bold;
-  color:#fff;
-  margin-right:10px;
-  cursor:pointer;
-}
-
-.footer{
-  background:linear-gradient(90deg,#1e3c72,#2a5298);
-  padding:10px;
-  text-align:center;
-  font-size:14px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1c2d;color:#fff;font-family:Segoe UI,Arial,sans-serif}
+.header{background:linear-gradient(90deg,#1e3c72,#2a5298);padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+.header h2{margin:0;font-size:18px}
+.dashboard-btn{background:#ffcc00;color:#000;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;cursor:pointer}
+.container{padding:20px}
+.pdf-btn{background:#ffd700;color:#000;border:none;padding:10px 16px;border-radius:10px;font-weight:bold;cursor:pointer;margin-bottom:14px}
+.pdf-btn:disabled{opacity:.6;cursor:not-allowed}
+.summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.sum-box{background:#102840;padding:10px 16px;border-radius:10px;font-weight:bold}
+.pendingC{color:orange}.verifiedC{color:#5cb85c}.rejectedC{color:#d9534f}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.card{background:#102840;border-radius:14px;padding:16px}
+.card img{max-width:260px;border-radius:10px;margin-top:10px}
+.status{margin-top:8px;font-weight:bold}.pending{color:orange}.verified{color:#5cb85c}.rejected{color:#d9534f}
+.action-btn{padding:8px 14px;border:none;border-radius:8px;font-weight:bold;color:#fff;margin-right:10px;cursor:pointer}
+button.verify{background:#5cb85c}button.reject{background:#d9534f}button.deleteOne{background:#ff8800}
+.footer{background:linear-gradient(90deg,#1e3c72,#2a5298);padding:10px;text-align:center;font-size:14px}
+#excelLoader{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99999;justify-content:center;align-items:center;flex-direction:column;color:white;text-align:center;padding:20px}
+.excel-spinner{width:58px;height:58px;border:6px solid rgba(255,255,255,.2);border-top:6px solid #ffcc00;border-radius:50%;animation:excelSpin .8s linear infinite}
+@keyframes excelSpin{to{transform:rotate(360deg)}}
+#excelProgress{max-width:520px;line-height:1.5;color:#e8eef7}
 </style>
 </head>
 
 <body>
-
 <div class="header">
   <h2>🧾 Receipt Verification</h2>
-  <button class="dashboard-btn" onclick="location.href='index.html'">
-    Dashboard
-  </button>
+  <button class="dashboard-btn" onclick="location.href='index.html'">Dashboard</button>
 </div>
 
 <div class="container">
-
-  <!-- <button class="pdf-btn" onclick="downloadPDF()">
-    ⬇ Download All Details PDF
-  </button> -->
-
-  <button class="pdf-btn" onclick="downloadPDF()">
-  ⬇ Download All Details PDF
-</button>
-
-<button class="pdf-btn"
-  style="background:#28a745;color:white;margin-left:8px;"
-  onclick="downloadExcel()">
-  📊 Download Excel
-</button>
-
-<button id="deleteAll"
- style="background:#d9534f;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:bold;margin-bottom:16px;cursor:pointer;">
-DELETE ALL ENTRIES </button>
+  <button class="pdf-btn" onclick="downloadPDF()">⬇ Download All Details PDF</button>
+  <button id="excelBtn" class="pdf-btn" style="background:#28a745;color:white;margin-left:8px;" onclick="downloadExcel()">📊 Download Excel</button>
+  <button id="deleteAll" style="background:#d9534f;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:bold;margin-bottom:16px;cursor:pointer;">DELETE ALL ENTRIES</button>
 
   <div class="summary">
     <div class="sum-box verifiedC">Verified: <span id="vCount">0</span></div>
     <div class="sum-box pendingC">Pending: <span id="pCount">0</span></div>
     <div class="sum-box rejectedC">Rejected: <span id="rCount">0</span></div>
   </div>
-
   <div id="list"></div>
 </div>
 
-<div class="footer">
- 🏏 VMC Cricketer's © 2026 | Developed By KBU Software Pvt Ltd.
+<div class="footer">🏏 VMC Cricketer's © 2026 | Developed By KBU Software Pvt Ltd.</div>
+
+<div id="excelLoader">
+  <div class="excel-spinner"></div>
+  <h3 style="margin-top:20px">Preparing Excel File...</h3>
+  <p id="excelProgress">Please wait. Do not close this page.</p>
 </div>
 
 <script type="module">
-import { initializeApp } from
-"https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
-
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
 import {
-  getFirestore,
-  collection,
-  getDocs,
-  doc,
-  updateDoc,
-  deleteDoc
-} from
-"https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+  getFirestore, collection, getDocs, doc, updateDoc, deleteDoc
+} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
 
-function optimizeImage(url){
-  if(!url) return "";
-  if(!url.includes("res.cloudinary.com")) return url;
-  return url.replace("/upload/","/upload/q_auto,f_auto/");
-}
-
+/* FIREBASE CONFIG */
 const app = initializeApp({
 
-   apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
+//  apiKey: "AIzaSyBIY7j6h-3BcauIWe7hPp6Z4EpZ4vIAGlI",
 
+//   authDomain: "vmccricketers.firebaseapp.com",
+
+//   projectId: "vmccricketers",
+
+
+
+  apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
   authDomain: "vmccricketers-6fefc.firebaseapp.com",
-
   projectId: "vmccricketers-6fefc",
 
-  
 
-
-  
-
+  storageBucket: "vmccricketers-6fefc.firebasestorage.app",
+  messagingSenderId: "335045315116",
+  appId: "1:335045315116:web:99763743f256d730465f89"
 });
 
 const db = getFirestore(app);
-const list=document.getElementById("list");
+const list = document.getElementById("list");
+let cachedDocs = [];
 
-let cachedDocs=[];
+/* CLOUDINARY CONFIG - UNSIGNED UPLOAD PRESET */
+const CLOUDINARY_CLOUD_NAME = "mw5ya8ye";
+const CLOUDINARY_UPLOAD_PRESET = "vmc_player_photos";
+const CLOUDINARY_UPLOAD_URL =
+  `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
 
-function statusClass(s){
-  if(s==="verified") return "verified";
-  if(s==="rejected") return "rejected";
+/* IMAGE OPTIMIZATION */
+function optimizeImage(url) {
+  if (!url) return "";
+  if (!url.includes("res.cloudinary.com")) return url;
+  return url.replace("/upload/", "/upload/q_auto,f_auto/");
+}
+
+/* STATUS CLASS */
+function statusClass(s) {
+  if (s === "verified") return "verified";
+  if (s === "rejected") return "rejected";
   return "pending";
 }
 
-async function load(){
+/* LOAD PLAYERS */
+async function load() {
+  const scrollPosition = window.scrollY;
+  list.innerHTML = "";
+  let v = 0, p = 0, r = 0;
 
-  const scrollPosition = window.scrollY; // 🔥 Save scroll
+  try {
+    const snap = await getDocs(collection(db, "players"));
+    cachedDocs = [...snap.docs].reverse();
 
-  list.innerHTML="";
-  let v=0,p=0,r=0;
+    cachedDocs.forEach(d => {
+      const pData = d.data();
+      const status = pData.verified || "pending";
+      if (status === "verified") v++;
+      else if (status === "rejected") r++;
+      else p++;
 
-  const snap = await getDocs(collection(db,"players"));
-  cachedDocs=[...snap.docs].reverse();
+      const card = document.createElement("div");
+      card.className = "card";
 
-  cachedDocs.forEach(d=>{
-    const pData=d.data();
-    const status=pData.verified || "pending";
+      const heading = document.createElement("h3");
+      heading.textContent = pData.name || "Unnamed Player";
+      card.appendChild(heading);
 
-    if(status==="verified") v++;
-    else if(status==="rejected") r++;
-    else p++;
+      if (pData.receipt) {
+        const receipt = document.createElement("img");
+        receipt.loading = "lazy";
+        receipt.src = optimizeImage(pData.receipt);
+        receipt.alt = "Payment receipt";
+        card.appendChild(receipt);
+      } else {
+        const noReceipt = document.createElement("i");
+        noReceipt.textContent = "No receipt";
+        card.appendChild(noReceipt);
+      }
 
-    const card=document.createElement("div");
-    card.className="card";
+      const statusDiv = document.createElement("div");
+      statusDiv.className = `status ${statusClass(status)}`;
+      statusDiv.textContent = `Status: ${status.toUpperCase()}`;
+      card.appendChild(statusDiv);
 
-    card.innerHTML=`
-      <h3>${pData.name}</h3>
-      ${pData.receipt ? `<img loading="lazy" src="${optimizeImage(pData.receipt)}">` : "<i>No receipt</i>"}
-      <div class="status ${statusClass(status)}">
-        Status: ${status.toUpperCase()}
-      </div>
-      <div style="margin-top:12px">
+      const actions = document.createElement("div");
+      actions.style.marginTop = "12px";
+      actions.innerHTML = `
         <button class="action-btn verify">VERIFY</button>
         <button class="action-btn reject">REJECT</button>
         <button class="action-btn deleteOne">DELETE</button>
-      </div>
-    `;
+      `;
+      card.appendChild(actions);
 
-    card.querySelector(".verify").onclick=async()=>{
-      await updateDoc(doc(db,"players",d.id),{verified:"verified"});
-      load();
-    };
+      actions.querySelector(".verify").onclick = async () => {
+        try {
+          await updateDoc(doc(db, "players", d.id), { verified: "verified" });
+          await load();
+        } catch (error) {
+          alert("Verification failed: " + error.message);
+        }
+      };
 
-    card.querySelector(".reject").onclick=async()=>{
-      await updateDoc(doc(db,"players",d.id),{verified:"rejected"});
-      load();
-    };
+      actions.querySelector(".reject").onclick = async () => {
+        try {
+          await updateDoc(doc(db, "players", d.id), { verified: "rejected" });
+          await load();
+        } catch (error) {
+          alert("Rejection failed: " + error.message);
+        }
+      };
 
-    card.querySelector(".deleteOne").onclick=async()=>{
-      if(localStorage.getItem("isAdmin")!=="true"){alert("Admin only");return;}
-      if(!confirm("Delete this player?")) return;
-      await deleteDoc(doc(db,"players",d.id));
-      load();
-    };
+      actions.querySelector(".deleteOne").onclick = async () => {
+        if (localStorage.getItem("isAdmin") !== "true") {
+          alert("Admin only");
+          return;
+        }
+        if (!confirm("Delete this player?")) return;
+        try {
+          await deleteDoc(doc(db, "players", d.id));
+          await load();
+        } catch (error) {
+          alert("Delete failed: " + error.message);
+        }
+      };
 
-    list.appendChild(card);
-  });
+      list.appendChild(card);
+    });
 
-  vCount.textContent=v;
-  pCount.textContent=p;
-  rCount.textContent=r;
-
-  window.scrollTo(0, scrollPosition); // 🔥 Restore scroll
+    document.getElementById("vCount").textContent = v;
+    document.getElementById("pCount").textContent = p;
+    document.getElementById("rCount").textContent = r;
+    window.scrollTo(0, scrollPosition);
+  } catch (error) {
+    console.error(error);
+    list.textContent = "Unable to load player records. Please refresh.";
+  }
 }
 
-// /* PDF */
-// window.downloadPDF = async ()=>{
-//   const { jsPDF } = window.jspdf;
-//   const pdf = new jsPDF();
-//   let y=10;
-
-//   pdf.setFontSize(16);
-//   pdf.text("Receipt Verification Details",10,y);
-//   y+=10;
-
-//   for(const d of cachedDocs){
-//     const p=d.data();
-//     const status=(p.verified||"pending").toUpperCase();
-
-//     if(y>250){ pdf.addPage(); y=10; }
-
-//     pdf.setFontSize(12);
-//     pdf.text(`Name: ${p.name}`,10,y);
-//     pdf.text(`Status: ${status}`,10,y+6);
-//     y+=12;
-
-//     if(p.receipt){
-//       const img=await loadImage(p.receipt);
-//       pdf.addImage(img,"JPEG",10,y,40,40);
-//       y+=45;
-//     }
-//   }
-
-//   pdf.save("verify_details.pdf");
-// };
+/* PDF IMAGE LOADER */
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      c.getContext("2d").drawImage(img, 0, 0);
+      resolve(c.toDataURL("image/jpeg"));
+    };
+    img.onerror = () => reject(new Error("Image could not be loaded"));
+    img.src = optimizeImage(url);
+  });
+}
 
 /* PDF DOWNLOAD WITH HIGHLIGHTED UTR */
-
 window.downloadPDF = async () => {
+  try {
+    if (!window.jspdf) throw new Error("PDF library could not load. Refresh the page.");
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF();
+    let y = 15;
 
-  const { jsPDF } = window.jspdf;
-  const pdf = new jsPDF();
-
-  let y = 15;
-
-  pdf.setFontSize(16);
-  pdf.setFont("helvetica", "bold");
-  pdf.text("VMC Cricketer's - Receipt Verification Details", 10, y);
-
-  y += 15;
-
-  for (const d of cachedDocs) {
-
-    const p = d.data();
-    const status = (p.verified || "pending").toUpperCase();
-
-    // Keep player details together on the page
-    if (y > 220) {
-      pdf.addPage();
-      y = 15;
-    }
-
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(12);
-    pdf.setTextColor(0, 0, 0);
-
-    pdf.text(`Player Name: ${p.name || "-"}`, 10, y);
-    y += 8;
-
-    pdf.setFont("helvetica", "normal");
-    pdf.text(`Mobile Number: ${p.mobile || "-"}`, 10, y);
-    y += 8;
-
-    pdf.text(`Role: ${p.role || "-"}`, 10, y);
-    y += 9;
-
-    // Highlighted Jersey Size
-pdf.setFillColor(204, 229, 255);
-pdf.roundedRect(10,y-6,75,13,2,2,"F");
-pdf.setFont("helvetica","bold");
-pdf.setFontSize(11);
-pdf.setTextColor(0,0,0);
-pdf.text(`Jersey: ${p.jerseySize || "-"}`,14,y+3);
-y += 17;
-
-// Highlighted PIN Code
-pdf.setFillColor(204, 255, 204);
-pdf.roundedRect(10,y-6,75,13,2,2,"F");
-pdf.text(`PIN Code: ${p.pinCode || "-"}`,14,y+3);
-y += 20;
-
-
-
-    // Highlighted UTR
-    pdf.setFillColor(255, 230, 100);
-    pdf.roundedRect(10, y - 6, 110, 17, 2, 2, "F");
-
-    pdf.setFont("helvetica", "bold");
     pdf.setFontSize(16);
-    pdf.setTextColor(0, 0, 0);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("VMC Cricketer's - Receipt Verification Details", 10, y);
+    y += 15;
 
-    pdf.text(`UTR: ${String(p.utr || "-")}`, 14, y + 5);
+    for (const d of cachedDocs) {
+      const p = d.data();
+      const status = (p.verified || "pending").toUpperCase();
 
-    y += 23;
+      if (y > 220) { pdf.addPage(); y = 15; }
 
-    // Verification status
-    pdf.setFontSize(11);
-    pdf.setTextColor(0, 0, 0);
-    pdf.text(`Status: ${status}`, 10, y);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(12);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text(`Player Name: ${p.name || "-"}`, 10, y);
+      y += 8;
 
-    y += 10;
+      pdf.setFont("helvetica", "normal");
+      pdf.text(`Mobile Number: ${p.mobile || "-"}`, 10, y);
+      y += 8;
+      pdf.text(`Role: ${p.role || "-"}`, 10, y);
+      y += 9;
 
-    // Receipt image
-    if (p.receipt) {
+      pdf.setFillColor(204, 229, 255);
+      pdf.roundedRect(10, y-6, 75, 13, 2, 2, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(11);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text(`Jersey: ${p.jerseySize || "-"}`, 14, y+3);
+      y += 17;
 
-      if (y > 220) {
-        pdf.addPage();
-        y = 15;
+      pdf.setFillColor(204, 255, 204);
+      pdf.roundedRect(10, y-6, 75, 13, 2, 2, "F");
+      pdf.text(`PIN Code: ${p.pinCode || "-"}`, 14, y+3);
+      y += 20;
+
+      pdf.setFillColor(255, 230, 100);
+      pdf.roundedRect(10, y-6, 110, 17, 2, 2, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(16);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text(`UTR: ${String(p.utr || "-")}`, 14, y+5);
+      y += 23;
+
+      pdf.setFontSize(11);
+      pdf.setTextColor(0, 0, 0);
+      pdf.text(`Status: ${status}`, 10, y);
+      y += 10;
+
+      if (p.receipt) {
+        if (y > 220) { pdf.addPage(); y = 15; }
+        try {
+          const img = await loadImage(p.receipt);
+          pdf.addImage(img, "JPEG", 10, y, 40, 40);
+          y += 45;
+        } catch (error) {
+          console.error("Receipt image error:", error);
+          pdf.text("Receipt image could not be loaded.", 10, y);
+          y += 8;
+        }
       }
-
-      try {
-        const img = await loadImage(p.receipt);
-
-        pdf.addImage(img, "JPEG", 10, y, 40, 40);
-
-        y += 45;
-
-      } catch (error) {
-        console.error("Receipt image error:", error);
-        pdf.text("Receipt image could not be loaded.", 10, y);
-        y += 8;
-      }
+      y += 10;
     }
-
-    y += 10;
+    pdf.save("VMC_Cricketers_Verification_Details.pdf");
+  } catch (error) {
+    console.error(error);
+    alert("PDF download failed: " + error.message);
   }
-
-  pdf.save("VMC_Cricketers_Verification_Details.pdf");
 };
 
+/* GET PROFILE PHOTO */
+function getProfilePhoto(p) {
+  return p.photo || p.profilePhoto || p.photoUrl || p.photoURL ||
+    p.profilePhotoUrl || p.profilePhotoURL || "";
+}
 
-/* EXCEL DOWNLOAD */
+/* GET AN EXISTING HOSTED PROFILE PHOTO LINK */
+function getProfilePhotoLink(p) {
+  const possibleLinks = [
+    p.photoUrl, p.photoURL, p.profilePhotoUrl,
+    p.profilePhotoURL, p.photoLink
+  ];
+  for (const link of possibleLinks) {
+    if (typeof link === "string" && /^https?:\/\//i.test(link)) return link;
+  }
+  const photo = getProfilePhoto(p);
+  return (typeof photo === "string" && /^https?:\/\//i.test(photo)) ? photo : "";
+}
 
-window.downloadExcel = () => {
+/* UPLOAD EXISTING BASE64 PHOTO TO CLOUDINARY.
+   No API secret is used; this uses the unsigned preset. */
+async function uploadPhotoToCloudinary(base64Photo, playerDocId) {
+  if (typeof base64Photo !== "string" ||
+      !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(base64Photo)) {
+    throw new Error("This player's photo is not a supported Base64 image.");
+  }
 
-  const excelData = cachedDocs.map(d => {
-
-    const p = d.data();
-
-    return {
-      "Player Name": p.name || "",
-      "Mobile Number": p.mobile || "",
-      "UTR Number": String(p.utr || ""),
-      "Role": p.role || "",
-       "Jersey Size": p.jerseySize || "",
-  "PIN Code": String(p.pinCode || "")
-    };
-
+  const response = await fetch(CLOUDINARY_UPLOAD_URL, {
+    method: "POST",
+    body: (() => {
+      const form = new FormData();
+      form.append("file", base64Photo);
+      form.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+      form.append("folder", "vmc_players");
+      // Let Cloudinary generate a unique public ID. This avoids collisions
+      // if an upload succeeds but saving its URL to Firestore later fails.
+      return form;
+    })()
   });
 
-  if (excelData.length === 0) {
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("Cloudinary returned an unreadable response.");
+  }
+
+  if (!response.ok || !result.secure_url) {
+    const message = result?.error?.message || `Cloudinary upload failed (HTTP ${response.status}).`;
+    throw new Error(message);
+  }
+
+  return result.secure_url;
+}
+
+/* ENSURE A PLAYER HAS A CLOUDINARY URL.
+   If already stored, reuse it. Otherwise upload once and save photoUrl to Firestore. */
+async function ensureProfilePhotoLink(playerDoc, playerData) {
+  const existingLink = getProfilePhotoLink(playerData);
+  if (existingLink) return existingLink;
+
+  const photo = getProfilePhoto(playerData);
+  if (!photo || typeof photo !== "string" || !photo.startsWith("data:image/")) return "";
+
+  const hostedUrl = await uploadPhotoToCloudinary(photo, playerDoc.id);
+
+  // Persist the link so future Excel downloads do not upload the same photo again.
+  await updateDoc(doc(db, "players", playerDoc.id), {
+    photoUrl: hostedUrl
+  });
+
+  // Keep the in-memory cached document data in sync for this page session.
+  playerData.photoUrl = hostedUrl;
+  return hostedUrl;
+}
+
+/* CONVERT PHOTO TO PNG FOR EXCEL */
+function photoToPNG(source) {
+  return new Promise((resolve, reject) => {
+    if (!source) return resolve(null);
+
+    if (/^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(source)) {
+      const match = source.match(/^data:image\/(png|jpeg|jpg|gif|webp);base64,/i);
+      let extension = match[1].toLowerCase();
+      if (extension === "jpg") extension = "jpeg";
+      resolve({ base64: source, extension });
+      return;
+    }
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        resolve({ base64: canvas.toDataURL("image/png"), extension: "png" });
+      } catch (error) {
+        reject(error);
+      }
+    };
+    img.onerror = () => reject(new Error("Unable to load profile image"));
+    img.src = optimizeImage(source);
+  });
+}
+
+/* UPDATE EXCEL LOADER MESSAGE */
+function setExcelProgress(message) {
+  document.getElementById("excelProgress").textContent = message;
+}
+
+/* EXCEL DOWNLOAD */
+window.downloadExcel = async () => {
+  if (cachedDocs.length === 0) {
     alert("No player records available!");
     return;
   }
-
-  // Create worksheet
-  const worksheet = XLSX.utils.json_to_sheet(excelData);
-
-  // Set column widths
-  // worksheet["!cols"] = [
-  //   { wch: 25 },
-  //   { wch: 18 },
-  //   { wch: 25 },
-  //   { wch: 18 }
-  // ];
-
-  worksheet["!cols"] = [
-  {wch:25},
-  {wch:18},
-  {wch:25},
-  {wch:18},
-  {wch:18},
-  {wch:15}
-];
-
-  // Create workbook
-  const workbook = XLSX.utils.book_new();
-
-  XLSX.utils.book_append_sheet(
-    workbook,
-    worksheet,
-    "Player Details"
-  );
-
-  // Download Excel file
-  XLSX.writeFile(
-    workbook,
-    "VMC_Cricketers_Player_Details.xlsx"
-  );
-
-};
-
-function loadImage(url){
-  return new Promise(resolve=>{
-    const img=new Image();
-    img.crossOrigin="anonymous";
-    img.onload=()=>{
-      const c=document.createElement("canvas");
-      c.width=img.width;
-      c.height=img.height;
-      c.getContext("2d").drawImage(img,0,0);
-      resolve(c.toDataURL("image/jpeg"));
-    };
-    img.src=optimizeImage(url);
-  });
-}
-
-document.getElementById("deleteAll").onclick=async()=>{
-  if(localStorage.getItem("isAdmin")!=="true"){alert("Admin only");return;}
-  if(!confirm("DELETE ALL players?")) return;
-
-  const snap = await getDocs(collection(db,"players"));
-  for(const d of snap.docs){
-    await deleteDoc(doc(db,"players",d.id));
+  if (typeof ExcelJS === "undefined") {
+    alert("Excel library could not load. Please refresh the page.");
+    return;
   }
-  load();
+
+  const loader = document.getElementById("excelLoader");
+  const button = document.getElementById("excelBtn");
+
+  try {
+    loader.style.display = "flex";
+    button.disabled = true;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = "VMC Cricketer's";
+    const sheet = workbook.addWorksheet("Player Details");
+
+    sheet.columns = [
+      { header: "Profile Photo", key: "photo", width: 18 },
+      { header: "Profile Image", key: "photoLink", width: 25 },
+      { header: "Player Name", key: "name", width: 25 },
+      { header: "Mobile Number", key: "mobile", width: 20 },
+      { header: "Jersey Size", key: "jersey", width: 16 },
+      { header: "Aadhaar Number", key: "aadhaar", width: 22 },
+      { header: "PIN Code", key: "pin", width: 15 }
+    ];
+
+    const header = sheet.getRow(1);
+    header.height = 28;
+    header.eachCell(cell => {
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3C72" } };
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+    });
+
+    let embeddedCount = 0;
+    let uploadedCount = 0;
+    let reusedLinkCount = 0;
+    let failedUploadCount = 0;
+    const uploadFailures = [];
+
+    for (let i = 0; i < cachedDocs.length; i++) {
+      const playerDoc = cachedDocs[i];
+      const p = playerDoc.data();
+
+      setExcelProgress(`Processing player ${i + 1} of ${cachedDocs.length}: ${p.name || "Unnamed Player"}`);
+
+      let photo = getProfilePhoto(p);
+      let photoLink = getProfilePhotoLink(p);
+
+      // Upload only when a hosted link is not already present.
+      if (!photoLink && typeof photo === "string" && photo.startsWith("data:image/")) {
+        try {
+          photoLink = await ensureProfilePhotoLink(playerDoc, p);
+          if (photoLink) uploadedCount++;
+        } catch (error) {
+          failedUploadCount++;
+          uploadFailures.push(`${p.name || playerDoc.id}: ${error.message}`);
+          console.error("Cloudinary upload failed for", p.name, error);
+        }
+      } else if (photoLink) {
+        reusedLinkCount++;
+      }
+
+      // Prefer the original Firestore photo for embedding; otherwise use hosted URL.
+      if (!photo) photo = photoLink;
+
+      const aadhaar = p.aadhaarNumber || p.aadharNumber || p.aadhaar || p.aadhar || "";
+
+      const row = sheet.addRow({
+        photo: photo ? " " : "No Photo",
+        photoLink: photoLink
+          ? { text: "Open Profile Photo", hyperlink: photoLink }
+          : (photo ? "Upload failed - see console" : "No hosted link"),
+        name: p.name || "",
+        mobile: String(p.mobile || ""),
+        jersey: p.jerseySize || "",
+        aadhaar: String(aadhaar),
+        pin: String(p.pinCode || "")
+      });
+
+      row.height = 65;
+      row.eachCell(cell => {
+        cell.alignment = { vertical: "middle", wrapText: true };
+      });
+
+      if (photo) {
+        try {
+          const imageData = await photoToPNG(photo);
+          if (imageData) {
+            const imageId = workbook.addImage({
+              base64: imageData.base64,
+              extension: imageData.extension
+            });
+            sheet.addImage(imageId, {
+              tl: { col: 0, row: i + 1 },
+              ext: { width: 65, height: 65 }
+            });
+            embeddedCount++;
+          }
+        } catch (error) {
+          console.warn("Profile photo could not be embedded:", p.name, error);
+          row.getCell(1).value = "Photo unavailable";
+        }
+      }
+
+      if (photoLink) {
+        row.getCell(2).font = { color: { argb: "FF0563C1" }, underline: true };
+      }
+    }
+
+    sheet.views = [{ state: "frozen", ySplit: 1 }];
+
+    setExcelProgress("Creating your Excel workbook...");
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "VMC_Cricketers_Player_Details.xlsx";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+    console.log("Excel completed:", {
+      embeddedPhotos: embeddedCount,
+      newlyUploadedToCloudinary: uploadedCount,
+      existingLinksReused: reusedLinkCount,
+      failedCloudinaryUploads: failedUploadCount
+    });
+
+    let message = `Excel downloaded successfully!\n\nPhotos embedded: ${embeddedCount}\nNew Cloudinary uploads: ${uploadedCount}\nExisting links reused: ${reusedLinkCount}`;
+    if (failedUploadCount > 0) {
+      message += `\nPhoto uploads failed: ${failedUploadCount}\n\nSome Profile Image cells may not have a link. Check the browser console for details.`;
+    }
+    alert(message);
+
+  } catch (error) {
+    console.error("Excel download error:", error);
+    alert("Excel download failed: " + error.message);
+  } finally {
+    loader.style.display = "none";
+    button.disabled = false;
+  }
 };
 
+/* DELETE ALL PLAYERS */
+document.getElementById("deleteAll").onclick = async () => {
+  if (localStorage.getItem("isAdmin") !== "true") {
+    alert("Admin only");
+    return;
+  }
+  if (!confirm("DELETE ALL players?")) return;
+
+  try {
+    const snap = await getDocs(collection(db, "players"));
+    for (const d of snap.docs) {
+      await deleteDoc(doc(db, "players", d.id));
+    }
+    alert("All player entries deleted successfully!");
+    await load();
+  } catch (error) {
+    console.error(error);
+    alert("Delete failed: " + error.message);
+  }
+};
+
+/* INITIAL LOAD */
 load();
 </script>
-
 </body>
 </html>

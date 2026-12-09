@@ -1,0 +1,1152 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VMC Cricketer's</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:#0b1c2d;
+  color:#fff;
+  font-family:Segoe UI,Arial,sans-serif;
+}
+
+.header{
+  background:linear-gradient(90deg,#1e3c72,#2a5298);
+  padding:14px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.header h2{margin:0;font-size:18px}
+
+.dashboard-btn{
+  background:#ffcc00;
+  color:#000;
+  border:none;
+  padding:8px 14px;
+  border-radius:20px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.container{padding:20px}
+
+.pdf-btn{
+  background:#ffd700;
+  color:#000;
+  border:none;
+  padding:10px 16px;
+  border-radius:10px;
+  font-weight:bold;
+  cursor:pointer;
+  margin-bottom:14px;
+}
+
+.pdf-btn:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+}
+
+.summary{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:16px;
+}
+
+.sum-box{
+  background:#102840;
+  padding:10px 16px;
+  border-radius:10px;
+  font-weight:bold;
+}
+
+.pendingC{color:orange}
+.verifiedC{color:#5cb85c}
+.rejectedC{color:#d9534f}
+
+#list{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(340px,1fr));
+  gap:16px;
+}
+
+.card{
+  background:#102840;
+  border-radius:14px;
+  padding:16px;
+}
+
+.card img{
+  max-width:260px;
+  border-radius:10px;
+  margin-top:10px;
+}
+
+.status{margin-top:8px;font-weight:bold}
+.pending{color:orange}
+.verified{color:#5cb85c}
+.rejected{color:#d9534f}
+
+.action-btn{
+  padding:8px 14px;
+  border:none;
+  border-radius:8px;
+  font-weight:bold;
+  color:#fff;
+  margin-right:10px;
+  cursor:pointer;
+}
+
+button.verify{background:#5cb85c}
+button.reject{background:#d9534f}
+button.deleteOne{background:#ff8800}
+
+.footer{
+  background:linear-gradient(90deg,#1e3c72,#2a5298);
+  padding:10px;
+  text-align:center;
+  font-size:14px;
+}
+
+/* EXCEL LOADING OVERLAY */
+
+#excelLoader{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.85);
+  z-index:99999;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  color:white;
+  text-align:center;
+  padding:20px;
+}
+
+.excel-spinner{
+  width:58px;
+  height:58px;
+  border:6px solid rgba(255,255,255,.2);
+  border-top:6px solid #ffcc00;
+  border-radius:50%;
+  animation:excelSpin .8s linear infinite;
+}
+
+@keyframes excelSpin{
+  to{transform:rotate(360deg)}
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <h2>🧾 Receipt Verification</h2>
+  <button class="dashboard-btn" onclick="location.href='index.html'">
+    Dashboard
+  </button>
+</div>
+
+<div class="container">
+
+  <button class="pdf-btn" onclick="downloadPDF()">
+    ⬇ Download All Details PDF
+  </button>
+
+  <button
+    id="excelBtn"
+    class="pdf-btn"
+    style="background:#28a745;color:white;margin-left:8px;"
+    onclick="downloadExcel()">
+    📊 Download Excel
+  </button>
+
+  <button id="deleteAll"
+    style="background:#d9534f;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:bold;margin-bottom:16px;cursor:pointer;">
+    DELETE ALL ENTRIES
+  </button>
+
+  <div class="summary">
+    <div class="sum-box verifiedC">
+      Verified: <span id="vCount">0</span>
+    </div>
+    <div class="sum-box pendingC">
+      Pending: <span id="pCount">0</span>
+    </div>
+    <div class="sum-box rejectedC">
+      Rejected: <span id="rCount">0</span>
+    </div>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<div class="footer">
+  🏏 VMC Cricketer's © 2026 | Developed By KBU Software Pvt Ltd.
+</div>
+
+<!-- EXCEL LOADER -->
+
+<div id="excelLoader">
+  <div class="excel-spinner"></div>
+  <h3 style="margin-top:20px">Preparing Excel File...</h3>
+  <p>Please wait. Do not close this page.</p>
+</div>
+
+<script type="module">
+
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  doc,
+  updateDoc,
+  deleteDoc
+} from
+"https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+
+
+/* FIREBASE CONFIG */
+
+const app = initializeApp({
+
+
+
+//     apiKey: "AIzaSyBIY7j6h-3BcauIWe7hPp6Z4EpZ4vIAGlI",
+
+//   authDomain: "vmccricketers.firebaseapp.com",
+
+//   projectId: "vmccricketers",
+
+
+  apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
+
+  authDomain: "vmccricketers-6fefc.firebaseapp.com",
+
+  projectId: "vmccricketers-6fefc",
+
+
+ 
+
+  storageBucket: "vmccricketers-6fefc.firebasestorage.app",
+
+  messagingSenderId: "335045315116",
+
+  appId: "1:335045315116:web:99763743f256d730465f89"
+
+});
+
+const db = getFirestore(app);
+
+const list = document.getElementById("list");
+
+let cachedDocs = [];
+
+
+/* IMAGE OPTIMIZATION */
+
+function optimizeImage(url){
+
+  if(!url) return "";
+
+  if(!url.includes("res.cloudinary.com")) return url;
+
+  return url.replace(
+    "/upload/",
+    "/upload/q_auto,f_auto/"
+  );
+
+}
+
+
+/* STATUS CLASS */
+
+function statusClass(s){
+
+  if(s==="verified") return "verified";
+
+  if(s==="rejected") return "rejected";
+
+  return "pending";
+
+}
+
+
+/* LOAD PLAYERS */
+
+async function load(){
+
+  const scrollPosition = window.scrollY;
+
+  list.innerHTML = "";
+
+  let v=0,p=0,r=0;
+
+  try{
+
+    const snap = await getDocs(collection(db,"players"));
+
+    cachedDocs = [...snap.docs].reverse();
+
+    cachedDocs.forEach(d=>{
+
+      const pData = d.data();
+
+      const status = pData.verified || "pending";
+
+      if(status==="verified") v++;
+      else if(status==="rejected") r++;
+      else p++;
+
+      const card = document.createElement("div");
+
+      card.className = "card";
+
+      card.innerHTML = `
+        <h3>${pData.name || "Unnamed Player"}</h3>
+
+        ${
+          pData.receipt
+          ? `<img loading="lazy" src="${optimizeImage(pData.receipt)}">`
+          : "<i>No receipt</i>"
+        }
+
+        <div class="status ${statusClass(status)}">
+          Status: ${status.toUpperCase()}
+        </div>
+
+        <div style="margin-top:12px">
+          <button class="action-btn verify">VERIFY</button>
+          <button class="action-btn reject">REJECT</button>
+          <button class="action-btn deleteOne">DELETE</button>
+        </div>
+      `;
+
+      card.querySelector(".verify").onclick = async()=>{
+
+        try{
+
+          await updateDoc(
+            doc(db,"players",d.id),
+            {verified:"verified"}
+          );
+
+          await load();
+
+        }catch(error){
+
+          alert("Verification failed: "+error.message);
+
+        }
+
+      };
+
+      card.querySelector(".reject").onclick = async()=>{
+
+        try{
+
+          await updateDoc(
+            doc(db,"players",d.id),
+            {verified:"rejected"}
+          );
+
+          await load();
+
+        }catch(error){
+
+          alert("Rejection failed: "+error.message);
+
+        }
+
+      };
+
+      card.querySelector(".deleteOne").onclick = async()=>{
+
+        if(localStorage.getItem("isAdmin")!=="true"){
+
+          alert("Admin only");
+          return;
+
+        }
+
+        if(!confirm("Delete this player?")) return;
+
+        try{
+
+          await deleteDoc(doc(db,"players",d.id));
+
+          await load();
+
+        }catch(error){
+
+          alert("Delete failed: "+error.message);
+
+        }
+
+      };
+
+      list.appendChild(card);
+
+    });
+
+    document.getElementById("vCount").textContent = v;
+    document.getElementById("pCount").textContent = p;
+    document.getElementById("rCount").textContent = r;
+
+    window.scrollTo(0,scrollPosition);
+
+  }catch(error){
+
+    console.error(error);
+
+    list.textContent = "Unable to load player records. Please refresh.";
+
+  }
+
+}
+
+
+/* PDF IMAGE LOADER */
+
+function loadImage(url){
+
+  return new Promise((resolve,reject)=>{
+
+    const img = new Image();
+
+    img.crossOrigin = "anonymous";
+
+    img.onload = ()=>{
+
+      const c = document.createElement("canvas");
+
+      c.width = img.width;
+      c.height = img.height;
+
+      c.getContext("2d").drawImage(img,0,0);
+
+      resolve(c.toDataURL("image/jpeg"));
+
+    };
+
+    img.onerror = ()=>reject(
+      new Error("Image could not be loaded")
+    );
+
+    img.src = optimizeImage(url);
+
+  });
+
+}
+
+
+/* PDF DOWNLOAD WITH HIGHLIGHTED UTR */
+
+window.downloadPDF = async()=>{
+
+  const { jsPDF } = window.jspdf;
+
+  const pdf = new jsPDF();
+
+  let y = 15;
+
+  pdf.setFontSize(16);
+
+  pdf.setFont("helvetica","bold");
+
+  pdf.text(
+    "VMC Cricketer's - Receipt Verification Details",
+    10,
+    y
+  );
+
+  y += 15;
+
+  for(const d of cachedDocs){
+
+    const p = d.data();
+
+    const status = (p.verified || "pending").toUpperCase();
+
+    if(y > 220){
+
+      pdf.addPage();
+
+      y = 15;
+
+    }
+
+    pdf.setFont("helvetica","bold");
+
+    pdf.setFontSize(12);
+
+    pdf.setTextColor(0,0,0);
+
+    pdf.text(
+      `Player Name: ${p.name || "-"}`,
+      10,
+      y
+    );
+
+    y += 8;
+
+    pdf.setFont("helvetica","normal");
+
+    pdf.text(
+      `Mobile Number: ${p.mobile || "-"}`,
+      10,
+      y
+    );
+
+    y += 8;
+
+    pdf.text(
+      `Role: ${p.role || "-"}`,
+      10,
+      y
+    );
+
+    y += 9;
+
+    /* JERSEY */
+
+    pdf.setFillColor(204,229,255);
+
+    pdf.roundedRect(
+      10,y-6,75,13,2,2,"F"
+    );
+
+    pdf.setFont("helvetica","bold");
+
+    pdf.setFontSize(11);
+
+    pdf.setTextColor(0,0,0);
+
+    pdf.text(
+      `Jersey: ${p.jerseySize || "-"}`,
+      14,
+      y+3
+    );
+
+    y += 17;
+
+    /* PIN CODE */
+
+    pdf.setFillColor(204,255,204);
+
+    pdf.roundedRect(
+      10,y-6,75,13,2,2,"F"
+    );
+
+    pdf.text(
+      `PIN Code: ${p.pinCode || "-"}`,
+      14,
+      y+3
+    );
+
+    y += 20;
+
+    /* UTR */
+
+    pdf.setFillColor(255,230,100);
+
+    pdf.roundedRect(
+      10,y-6,110,17,2,2,"F"
+    );
+
+    pdf.setFont("helvetica","bold");
+
+    pdf.setFontSize(16);
+
+    pdf.setTextColor(0,0,0);
+
+    pdf.text(
+      `UTR: ${String(p.utr || "-")}`,
+      14,
+      y+5
+    );
+
+    y += 23;
+
+    /* STATUS */
+
+    pdf.setFontSize(11);
+
+    pdf.setTextColor(0,0,0);
+
+    pdf.text(
+      `Status: ${status}`,
+      10,
+      y
+    );
+
+    y += 10;
+
+    /* RECEIPT IMAGE */
+
+    if(p.receipt){
+
+      if(y > 220){
+
+        pdf.addPage();
+
+        y = 15;
+
+      }
+
+      try{
+
+        const img = await loadImage(p.receipt);
+
+        pdf.addImage(
+          img,
+          "JPEG",
+          10,
+          y,
+          40,
+          40
+        );
+
+        y += 45;
+
+      }catch(error){
+
+        console.error("Receipt image error:",error);
+
+        pdf.text(
+          "Receipt image could not be loaded.",
+          10,
+          y
+        );
+
+        y += 8;
+
+      }
+
+    }
+
+    y += 10;
+
+  }
+
+  pdf.save("VMC_Cricketers_Verification_Details.pdf");
+
+};
+
+
+/* GET PROFILE PHOTO */
+
+function getProfilePhoto(p){
+
+  return (
+    p.photo ||
+    p.profilePhoto ||
+    p.photoUrl ||
+    p.photoURL ||
+    p.profilePhotoUrl ||
+    p.profilePhotoURL ||
+    ""
+  );
+
+}
+
+
+/* GET HOSTED PROFILE PHOTO LINK */
+
+function getProfilePhotoLink(p){
+
+  const possibleLinks = [
+
+    p.photoUrl,
+    p.photoURL,
+    p.profilePhotoUrl,
+    p.profilePhotoURL,
+    p.photoLink
+
+  ];
+
+  for(const link of possibleLinks){
+
+    if(
+      typeof link === "string" &&
+      /^https?:\/\//i.test(link)
+    ){
+
+      return link;
+
+    }
+
+  }
+
+  const photo = getProfilePhoto(p);
+
+  if(
+    typeof photo === "string" &&
+    /^https?:\/\//i.test(photo)
+  ){
+
+    return photo;
+
+  }
+
+  return "";
+
+}
+
+
+/* CONVERT PHOTO TO PNG FOR EXCEL */
+
+function photoToPNG(source){
+
+  return new Promise((resolve,reject)=>{
+
+    if(!source){
+
+      resolve(null);
+
+      return;
+
+    }
+
+    /* Direct Base64 image */
+
+    if(/^data:image\/(png|jpeg|jpg|gif);base64,/i.test(source)){
+
+      const match = source.match(
+        /^data:image\/(png|jpeg|jpg|gif);base64,/i
+      );
+
+      const extension =
+        match[1].toLowerCase()==="jpg"
+        ? "jpeg"
+        : match[1].toLowerCase();
+
+      resolve({
+        base64:source,
+        extension:extension
+      });
+
+      return;
+
+    }
+
+    /* Remote image URL */
+
+    const img = new Image();
+
+    img.crossOrigin = "anonymous";
+
+    img.onload = ()=>{
+
+      try{
+
+        const canvas = document.createElement("canvas");
+
+        canvas.width = img.naturalWidth || img.width;
+
+        canvas.height = img.naturalHeight || img.height;
+
+        const ctx = canvas.getContext("2d");
+
+        ctx.drawImage(img,0,0);
+
+        resolve({
+
+          base64:canvas.toDataURL("image/png"),
+
+          extension:"png"
+
+        });
+
+      }catch(error){
+
+        reject(error);
+
+      }
+
+    };
+
+    img.onerror = ()=>{
+
+      reject(new Error("Unable to load profile image"));
+
+    };
+
+    img.src = optimizeImage(source);
+
+  });
+
+}
+
+
+/* EXCEL DOWNLOAD */
+
+window.downloadExcel = async()=>{
+
+  if(cachedDocs.length===0){
+
+    alert("No player records available!");
+
+    return;
+
+  }
+
+  if(typeof ExcelJS==="undefined"){
+
+    alert("Excel library could not load. Please refresh the page.");
+
+    return;
+
+  }
+
+  const loader = document.getElementById("excelLoader");
+
+  const button = document.getElementById("excelBtn");
+
+  try{
+
+    /* SHOW LOADER */
+
+    loader.style.display = "flex";
+
+    button.disabled = true;
+
+    /* Allow browser to display loader */
+
+    await new Promise(resolve=>{
+      requestAnimationFrame(()=>{
+        requestAnimationFrame(resolve);
+      });
+    });
+
+    const workbook = new ExcelJS.Workbook();
+
+    workbook.creator = "VMC Cricketer's";
+
+    const sheet = workbook.addWorksheet("Player Details");
+
+    /* ONLY THE REQUESTED COLUMNS */
+
+    sheet.columns = [
+
+      {
+        header:"Profile Photo",
+        key:"photo",
+        width:18
+      },
+
+      {
+        header:"Profile Image",
+        key:"photoLink",
+        width:25
+      },
+
+      {
+        header:"Player Name",
+        key:"name",
+        width:25
+      },
+
+      {
+        header:"Mobile Number",
+        key:"mobile",
+        width:20
+      },
+
+      {
+        header:"Jersey Size",
+        key:"jersey",
+        width:16
+      },
+
+      {
+        header:"Aadhaar Number",
+        key:"aadhaar",
+        width:22
+      },
+
+      {
+        header:"PIN Code",
+        key:"pin",
+        width:15
+      }
+
+    ];
+
+    /* HEADER STYLE */
+
+    const header = sheet.getRow(1);
+
+    header.height = 28;
+
+    header.eachCell(cell=>{
+
+      cell.font = {
+        bold:true,
+        color:{argb:"FFFFFFFF"},
+        size:11
+      };
+
+      cell.fill = {
+        type:"pattern",
+        pattern:"solid",
+        fgColor:{argb:"FF1E3C72"}
+      };
+
+      cell.alignment = {
+        horizontal:"center",
+        vertical:"middle"
+      };
+
+    });
+
+    let embeddedCount = 0;
+
+    /* PLAYER DATA */
+
+    for(let i=0;i<cachedDocs.length;i++){
+
+      const p = cachedDocs[i].data();
+
+      const photo = getProfilePhoto(p);
+
+      const photoLink = getProfilePhotoLink(p);
+
+      const aadhaar =
+        p.aadhaarNumber ||
+        p.aadharNumber ||
+        p.aadhaar ||
+        p.aadhar ||
+        "";
+
+      const row = sheet.addRow({
+
+        photo:photo ? " " : "No Photo",
+
+        photoLink:photoLink
+          ? {
+              text:"Open Profile Photo",
+              hyperlink:photoLink
+            }
+          : "No hosted link",
+
+        name:p.name || "",
+
+        mobile:String(p.mobile || ""),
+
+        jersey:p.jerseySize || "",
+
+        aadhaar:String(aadhaar),
+
+        pin:String(p.pinCode || "")
+
+      });
+
+      row.height = 65;
+
+      row.eachCell(cell=>{
+
+        cell.alignment = {
+          vertical:"middle",
+          wrapText:true
+        };
+
+      });
+
+      /* EMBED PROFILE IMAGE */
+
+      if(photo){
+
+        try{
+
+          const imageData = await photoToPNG(photo);
+
+          if(imageData){
+
+            const imageId = workbook.addImage({
+
+              base64:imageData.base64,
+
+              extension:imageData.extension
+
+            });
+
+            sheet.addImage(imageId,{
+
+              tl:{
+                col:0,
+                row:i+1
+              },
+
+              ext:{
+                width:65,
+                height:65
+              }
+
+            });
+
+            embeddedCount++;
+
+          }
+
+        }catch(error){
+
+          console.warn(
+            "Profile photo could not be embedded:",
+            p.name,
+            error
+          );
+
+          row.getCell(1).value = "Photo unavailable";
+
+        }
+
+      }
+
+      /* CLICKABLE LINK STYLE */
+
+      if(photoLink){
+
+        row.getCell(2).font = {
+
+          color:{argb:"FF0563C1"},
+
+          underline:true
+
+        };
+
+      }
+
+    }
+
+    /* FREEZE HEADER */
+
+    sheet.views = [{
+
+      state:"frozen",
+
+      ySplit:1
+
+    }];
+
+    /* GENERATE EXCEL */
+
+    const buffer = await workbook.xlsx.writeBuffer();
+
+    const blob = new Blob(
+
+      [buffer],
+
+      {
+
+        type:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+      }
+
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+
+    a.href = url;
+
+    a.download = "VMC_Cricketers_Player_Details.xlsx";
+
+    document.body.appendChild(a);
+
+    a.click();
+
+    a.remove();
+
+    setTimeout(()=>{
+
+      URL.revokeObjectURL(url);
+
+    },3000);
+
+    console.log(
+      "Excel completed. Photos embedded:",
+      embeddedCount
+    );
+
+  }catch(error){
+
+    console.error("Excel download error:",error);
+
+    alert("Excel download failed: "+error.message);
+
+  }finally{
+
+    loader.style.display = "none";
+
+    button.disabled = false;
+
+  }
+
+};
+
+
+/* DELETE ALL PLAYERS */
+
+document.getElementById("deleteAll").onclick = async()=>{
+
+  if(localStorage.getItem("isAdmin")!=="true"){
+
+    alert("Admin only");
+
+    return;
+
+  }
+
+  if(!confirm("DELETE ALL players?")) return;
+
+  try{
+
+    const snap = await getDocs(collection(db,"players"));
+
+    for(const d of snap.docs){
+
+      await deleteDoc(doc(db,"players",d.id));
+
+    }
+
+    alert("All player entries deleted successfully!");
+
+    await load();
+
+  }catch(error){
+
+    console.error(error);
+
+    alert("Delete failed: "+error.message);
+
+  }
+
+};
+
+
+/* INITIAL LOAD */
+
+load();
+
+</script>
+
+</body>
+</html>
