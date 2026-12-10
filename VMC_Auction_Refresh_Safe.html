@@ -1,0 +1,1813 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VMC Cricketer's Auction</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;background:#0b1c2d;color:#fff}
+main{flex:1}
+header{position:sticky;top:0;z-index:1000;background:linear-gradient(90deg,#1e3c72,#2a5298);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:18px;font-weight:bold}
+.nav-btn{background:#ffeb3b;color:#000;padding:6px 14px;border-radius:20px;font-weight:600;text-decoration:none}
+.auction-info{text-align:center;padding:16px}
+.toggle{margin-top:10px;padding:8px 18px;border-radius:20px;border:none;cursor:pointer;font-weight:bold}
+.on{background:#1fa463;color:white}
+.off{background:#d9534f;color:white}
+#playersRemaining{margin:0 0 12px;text-align:center;font-weight:bold;color:#ffd700}
+
+.player-card{margin:16px;padding:18px;border-radius:16px;background:linear-gradient(135deg,#102840,#163c5c);border:2px solid #315a7d;box-shadow:0 8px 25px rgba(0,0,0,.3)}
+.player-auction-layout{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;gap:12px}
+.price-panel{text-align:center;padding:12px 5px;border-radius:12px;background:#0b2035;min-width:0}
+.price-label{font-size:13px;color:#b8d8ef;font-weight:bold;margin-bottom:8px}
+.base-price{color:#ffd700;font-size:clamp(17px,3vw,25px);font-weight:bold;overflow-wrap:anywhere}
+.current-price{color:#ffd700;font-size:clamp(19px,3.5vw,29px);font-weight:bold;overflow-wrap:anywhere}
+.bid-controls{display:flex;justify-content:center;gap:7px;margin-top:12px}
+.bid-change{width:38px;height:38px;border:none;border-radius:9px;font-size:25px;font-weight:bold;cursor:pointer;background:#ffd700;color:#000}
+.bid-change:active{transform:scale(.94)}
+.bid-change:disabled{opacity:.4;cursor:not-allowed}
+.player-middle{text-align:center;min-width:0}
+.player-photo{width:100%;max-width:165px;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:#fff;border:3px solid #ffd700;display:block;margin:0 auto 12px}
+.player-name{font-size:19px;font-weight:bold;color:#fff;overflow-wrap:anywhere}
+.player-detail{color:#c8dceb;font-size:13px;margin-top:5px;overflow-wrap:anywhere}
+.available{border-color:#1fa463}
+.sold{border-color:#ffd700}
+.unsold{border-color:#d9534f}
+.player-status{text-align:center;font-weight:bold;margin-bottom:12px;color:#ffd700}
+
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 16px 20px}
+.controls select,.controls button{padding:11px 14px;border-radius:8px;border:none;font-weight:bold}
+.controls select{min-width:180px}
+.bid-btn{background:#1fa463;color:white;cursor:pointer}
+.skip-btn{background:#d9534f;color:white;cursor:pointer}
+.controls button:disabled{opacity:.5;cursor:not-allowed}
+.teams{padding:16px;display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:768px){.teams{grid-template-columns:repeat(2,1fr)}}
+.team{background:linear-gradient(135deg,#0f2a44,#123b5e);border-radius:14px;padding:14px;border:1px solid #315a7d}
+.team-top{display:flex;gap:12px;align-items:center}
+.team-logo{width:50px;height:50px;border-radius:8px;background:#fff;object-fit:contain}
+.team-money{color:#ffd700;font-weight:bold;margin-top:4px}
+.team ul{margin-top:12px;font-size:14px;padding-left:18px}
+.team li{margin-bottom:10px;overflow-wrap:anywhere}
+.correct-btn{margin-left:8px;padding:5px 9px;border:none;border-radius:6px;background:#ffeb3b;color:#000;font-weight:bold;cursor:pointer}
+.pdf-btn{margin-top:10px;padding:8px;border:none;border-radius:8px;background:#ffd700;font-weight:bold;cursor:pointer}
+footer{background:linear-gradient(90deg,#1e3c72,#2a5298);text-align:center;padding:12px;font-size:14px}
+
+@media(max-width:480px){
+.player-card{margin:10px;padding:10px}
+.player-auction-layout{grid-template-columns:.9fr 1.2fr .9fr;gap:6px}
+.price-panel{padding:9px 3px}
+.price-label{font-size:11px}
+.player-photo{max-width:125px}
+.player-name{font-size:15px}
+.player-detail{font-size:11px}
+.bid-change{width:32px;height:34px;font-size:21px}
+.controls select{width:100%}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">🏏 VMC Cricketer's Auction</div>
+    <a href="index.html" class="nav-btn">Dashboard</a>
+</header>
+
+<main>
+
+<div class="auction-info">
+    <h2>Season 1 – Live Auction</h2>
+    <button id="toggleBtn" class="toggle off" onclick="toggleAuction()">Auction OFF</button>
+</div>
+
+<p id="playersRemaining">Players Remaining: 0</p>
+
+<div class="player-card" id="playerCard">
+    <h3 style="text-align:center;">Auction Not Started</h3>
+</div>
+
+<div class="controls">
+
+    <select id="teamSelect">
+        <option value="">Select Team</option>
+    </select>
+
+    <button class="bid-btn" id="sellBtn" onclick="placeBid()">
+        SOLD TO SELECTED TEAM
+    </button>
+
+    <button class="skip-btn" onclick="skipPlayer()">
+        UNSOLD
+    </button>
+
+</div>
+
+<div class="teams" id="teams"></div>
+
+</main>
+
+<footer>
+🏏 VMC Cricketer's © 2026 | Developed By KBU Software Pvt Ltd.
+</footer>
+
+<script type="module">
+
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+
+import {
+    getFirestore,
+    collection,
+    query,
+    where,
+    onSnapshot,
+    doc,
+    getDoc,
+     setDoc,
+    runTransaction,
+    getDocs
+} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+
+import {
+    getAuth,
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js";
+
+
+/* =====================================
+   FIREBASE CONFIGURATION
+===================================== */
+
+const firebaseConfig = {
+
+//  apiKey: "AIzaSyBIY7j6h-3BcauIWe7hPp6Z4EpZ4vIAGlI",
+
+//   authDomain: "vmccricketers.firebaseapp.com",
+
+//   projectId: "vmccricketers",
+
+
+
+    apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
+    authDomain: "vmccricketers-6fefc.firebaseapp.com",
+    projectId: "vmccricketers-6fefc",
+
+
+    storageBucket: "vmccricketers-6fefc.firebasestorage.app",
+    messagingSenderId: "335045315116",
+    appId: "1:335045315116:web:99763743f256d730465f89"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+
+/* =====================================
+   HTML ELEMENTS
+===================================== */
+
+const teamsDiv = document.getElementById("teams");
+const teamSelect = document.getElementById("teamSelect");
+const playerCard = document.getElementById("playerCard");
+const toggleBtn = document.getElementById("toggleBtn");
+const sellBtn = document.getElementById("sellBtn");
+
+
+/* =====================================
+   ADMIN CHECK
+===================================== */
+
+let isAdmin = localStorage.getItem("isAdmin") === "true";
+
+onAuthStateChanged(auth, async user => {
+
+    if (user) {
+
+        try {
+
+            const snap = await getDoc(doc(db,"users",user.uid));
+
+            if (snap.exists() && snap.data().role === "admin") {
+                isAdmin = true;
+                sellBtn.disabled = !auctionLive;
+                if(auctionLive && playersLoaded && auctionSessionLoaded) {
+                    applyAuctionSession(auctionSessionData);
+                }
+            }
+
+        } catch(error) {
+            console.error("Admin check error:",error);
+        }
+
+    }
+
+});
+
+
+/* =====================================
+   TEAMS
+===================================== */
+
+let teams = [
+
+    {
+        name:"Fiza Tuskers",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865312/fiza.jpg"
+    },
+    {
+        name:"Jupiter",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865309/Jupiter.jpg"
+    },
+    {
+        name:"Emerging",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/emerging1.jpg"
+    },
+    {
+        name:"Muuscle Sense",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795865306/muuscle.jpg"
+    },
+    {
+        name:"Muskan XI",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1795612507/Muskan.jpg"
+    },
+    {
+        name:"SR Kings",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/SR_Kings.jpg"
+    },
+    {
+        name:"Royal Challangers",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/RC.jpg"
+    },
+    {
+        name:"Ryan Cricketers",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215796/Ryan.jpg"
+    },
+    {
+        name:"MSK",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796215925/Msk.jpg"
+    },
+    {
+        name:"Mahima XI",
+        money:null,
+        players:[],
+        logo:"https://res.cloudinary.com/fi6fur5n/image/upload/v1796218572/Mahima_Team_logo.jpg"
+    }
+
+];
+
+
+/* =====================================
+   AUCTION VARIABLES
+===================================== */
+
+
+
+let players = [];
+let remaining = [];
+let unsoldPool = [];
+let current = null;
+
+let auctionLive = false;
+let currentBid = 1000;
+let bidInProgress = false;
+
+const TEAM_BUDGET = 100000;
+const BASE_PRICE = 1000;
+const MAX_PRICE = 85000;
+
+let teamPlayersLoaded = false;
+let teamPlayersServerSynced = false;
+
+let playersLoaded = false;
+
+// Persisted auction session. This keeps the current player, bid and queue
+// consistent after refresh and across devices.
+let auctionSessionData = null;
+let auctionSessionLoaded = false;
+let auctionStateLoaded = false;
+let applyingAuctionSession = false;
+
+
+/* =====================================
+   BID INCREMENT SYSTEM
+===================================== */
+
+function getBidStep(amount) {
+
+    if(amount < 10000) return 1000;
+    if(amount < 20000) return 2000;
+
+    return 5000;
+}
+
+
+window.increaseBid = function() {
+
+    if(!isAdmin || !auctionLive || !current) return;
+
+    if(currentBid >= MAX_PRICE) return;
+
+    currentBid += getBidStep(currentBid);
+
+    if(currentBid > MAX_PRICE) currentBid = MAX_PRICE;
+
+    showPlayer("available");
+    saveAuctionSession();
+
+};
+
+
+window.decreaseBid = function() {
+
+    if(!isAdmin || !auctionLive || !current) return;
+
+    if(currentBid <= BASE_PRICE) return;
+
+    let step;
+
+    if(currentBid <= 10000) step = 1000;
+    else if(currentBid <= 20000) step = 2000;
+    else step = 5000;
+
+    currentBid -= step;
+
+    if(currentBid < BASE_PRICE) currentBid = BASE_PRICE;
+
+    showPlayer("available");
+    saveAuctionSession();
+
+};
+
+
+/* =====================================
+   FORMAT PRICE
+===================================== */
+
+function formatPrice(amount) {
+    return Number(amount || 0).toLocaleString("en-IN");
+}
+
+
+/* =====================================
+   SAVE / RESTORE LIVE AUCTION SESSION
+===================================== */
+
+async function saveAuctionSession() {
+    if(!isAdmin || !auctionLive) return;
+
+    try {
+        await setDoc(doc(db,"settings","auctionSession"),{
+            currentPlayerId: current ? current.id : null,
+            currentBid: Number(currentBid || BASE_PRICE),
+            remainingIds: remaining.map(player => player.id),
+            unsoldIds: unsoldPool.map(player => player.id),
+            updatedAt: Date.now()
+        },{merge:true});
+    } catch(error) {
+        console.error("Auction session save error:",error);
+        alert("Could not save the live auction progress. Check your internet connection.");
+    }
+}
+
+function applyAuctionSession(data) {
+    if(!auctionLive || !playersLoaded || !data || applyingAuctionSession) return;
+
+    applyingAuctionSession = true;
+
+    const playerById = new Map(players.map(player => [player.id,player]));
+    const savedRemaining = Array.isArray(data.remainingIds) ? data.remainingIds : null;
+    const savedUnsold = Array.isArray(data.unsoldIds) ? data.unsoldIds : [];
+
+    if(savedRemaining) {
+        remaining = savedRemaining
+            .map(id => playerById.get(id))
+            .filter(Boolean);
+    } else {
+        remaining = [...players];
+    }
+
+    unsoldPool = savedUnsold
+        .map(id => playerById.get(id))
+        .filter(Boolean);
+
+    current = data.currentPlayerId
+        ? (playerById.get(data.currentPlayerId) || null)
+        : null;
+
+    currentBid = Number.isFinite(Number(data.currentBid)) && Number(data.currentBid) >= BASE_PRICE
+        ? Math.min(Number(data.currentBid),MAX_PRICE)
+        : BASE_PRICE;
+
+    if(current) {
+        remaining = remaining.filter(player => player.id !== current.id);
+        showPlayer("available");
+    } else if(isAdmin) {
+        currentBid = BASE_PRICE;
+        nextPlayer();
+    } else {
+        playerCard.className = "player-card";
+        playerCard.innerHTML = '<h3 style="text-align:center;">Waiting for the next player...</h3>';
+    }
+
+    updateRemainingCount();
+    applyingAuctionSession = false;
+}
+
+// One shared Firestore document controls the live player and bid for every device.
+onSnapshot(
+    doc(db,"settings","auctionSession"),
+    snapshot => {
+        auctionSessionData = snapshot.exists() ? snapshot.data() : {};
+        auctionSessionLoaded = true;
+        if(auctionLive && playersLoaded) {
+            applyAuctionSession(auctionSessionData);
+        }
+    },
+    error => console.error("Auction session listener error:",error)
+);
+
+
+/* =====================================
+   DYNAMIC TEAM BALANCE
+===================================== */
+
+function calculateTeamBalance(team) {
+
+    const totalSpent = team.players.reduce((total,player) => {
+
+        return total + Number(player.amount || 0);
+
+    },0);
+
+    return TEAM_BUDGET - totalSpent;
+
+}
+
+
+/* =====================================
+   TEAM PLAYERS REALTIME LISTENER
+
+   TEAM PLAYERS COLLECTION IS THE
+   SOURCE OF TRUTH FOR DISPLAY BALANCE.
+===================================== */
+
+// onSnapshot(
+//     collection(db,"teamPlayers"),
+//     {includeMetadataChanges:true},
+
+//     snapshot => {
+
+//         teams.forEach(team => {
+//             team.players = [];
+//         });
+
+//         snapshot.forEach(docSnap => {
+
+//             const data = docSnap.data();
+
+//             const team = teams.find(t => t.name === data.teamName);
+
+//             if(team) {
+
+//                 team.players.push({
+//                     id:docSnap.id,
+//                     ...data
+//                 });
+
+//             }
+
+//         });
+
+//         teams.forEach(team => {
+//             team.money = calculateTeamBalance(team);
+//         });
+
+//         teamPlayersLoaded = true;
+//         teamPlayersServerSynced = !snapshot.metadata.fromCache;
+
+//         renderTeams();
+
+//     },
+
+//     error => {
+
+//         console.error("Team players listener error:",error);
+
+//         teamPlayersServerSynced = false;
+
+//         alert("Unable to synchronize team balances with Firebase. Please check your internet connection.");
+
+//     }
+// );
+
+
+/* =====================================
+   TEAM PLAYERS REALTIME LISTENER
+   Controls team player lists.
+===================================== */
+
+onSnapshot(
+    collection(db,"teamPlayers"),
+    {includeMetadataChanges:true},
+
+    snapshot => {
+
+        teams.forEach(team => {
+            team.players = [];
+        });
+
+        snapshot.forEach(docSnap => {
+
+            const data = docSnap.data();
+
+            const team = teams.find(t => t.name === data.teamName);
+
+            if(team) {
+
+                team.players.push({
+                    id:docSnap.id,
+                    ...data
+                });
+
+            }
+
+        });
+
+        teamPlayersLoaded = true;
+        teamPlayersServerSynced = !snapshot.metadata.fromCache;
+
+        renderTeams();
+
+    },
+
+    error => {
+
+        console.error("Team players listener error:",error);
+
+        teamPlayersServerSynced = false;
+
+        alert("Unable to synchronize team players. Please check your internet connection.");
+
+    }
+);
+
+
+/* =====================================
+   TEAM BALANCE REALTIME LISTENERS
+
+   teams/{teamName}.money is the
+   authoritative balance.
+===================================== */
+
+teams.forEach(team => {
+
+    onSnapshot(
+        doc(db,"teams",team.name),
+
+        snapshot => {
+
+            if(snapshot.exists()) {
+
+                const data = snapshot.data();
+                const balance = Number(data.money);
+
+                if(Number.isFinite(balance)) {
+                    team.money = balance;
+                }
+
+            } else {
+
+                // Fallback if a team document does not exist.
+                team.money = calculateTeamBalance(team);
+
+            }
+
+            renderTeams();
+
+        },
+
+        error => {
+
+            console.error(
+                "Team balance listener error:",
+                team.name,
+                error
+            );
+
+        }
+    );
+
+});
+
+/* =====================================
+   LOAD UNSOLD PLAYERS
+===================================== */
+
+const playerQuery = query(
+    collection(db,"players"),
+    where("sold","==",false)
+);
+
+onSnapshot(
+    playerQuery,
+
+    snapshot => {
+
+        players = [];
+
+        snapshot.forEach(docSnap => {
+
+            players.push({
+                id:docSnap.id,
+                ...docSnap.data()
+            });
+
+        });
+
+                playersLoaded = true;
+
+        if(!auctionLive) {
+
+            current = null;
+            remaining = [...players];
+            unsoldPool = [];
+
+            playerCard.className = "player-card";
+
+            playerCard.innerHTML = `
+                <h3 style="text-align:center;">Auction Not Started</h3>
+            `;
+
+            updateRemainingCount();
+            renderTeams();
+
+            return;
+
+        }
+
+        // Restore the saved order/current player instead of choosing randomly
+        // whenever Firestore sends a player-list update.
+        if(auctionLive && auctionSessionLoaded) {
+            applyAuctionSession(auctionSessionData);
+        } else {
+            const processed = new Set([
+                ...(current ? [current.id] : []),
+                ...unsoldPool.map(player => player.id)
+            ]);
+            remaining = players.filter(player => !processed.has(player.id));
+            updateRemainingCount();
+        }
+
+    },
+
+    error => {
+        console.error("Player loading error:",error);
+    }
+
+);
+
+
+/* =====================================
+   REMAINING PLAYER COUNT
+===================================== */
+
+function updateRemainingCount() {
+
+    const count = remaining.length + (current ? 1 : 0);
+
+    document.getElementById("playersRemaining").innerText =
+        "Players Remaining: " + count;
+
+}
+
+
+/* =====================================
+   TOGGLE AUCTION
+===================================== */
+
+// window.toggleAuction = () => {
+
+//     if(!isAdmin) return alert("Admin only");
+
+//     auctionLive = !auctionLive;
+
+//     toggleBtn.innerText = auctionLive ? "Auction LIVE" : "Auction OFF";
+
+//     toggleBtn.className = "toggle " + (auctionLive ? "on" : "off");
+
+//     if(auctionLive) {
+
+//         nextPlayer();
+
+//     } else {
+
+//         current = null;
+//         remaining = [...players];
+//         unsoldPool = [];
+//         currentBid = BASE_PRICE;
+
+//         playerCard.className = "player-card";
+
+//         playerCard.innerHTML = `
+//             <h3 style="text-align:center;">Auction Not Started</h3>
+//         `;
+
+//         updateRemainingCount();
+
+//     }
+
+// };
+
+
+/* =====================================
+   FIREBASE AUCTION STATE LISTENER
+===================================== */
+
+onSnapshot(
+    doc(db,"settings","auction"),
+
+    snapshot => {
+
+        const data = snapshot.exists()
+            ? snapshot.data()
+            : {};
+
+        const newAuctionLive = data.live === true;
+
+        const wasLive = auctionLive;
+
+        auctionLive = newAuctionLive;
+        auctionStateLoaded = true;
+
+        toggleBtn.innerText = auctionLive
+            ? "Auction LIVE"
+            : "Auction OFF";
+
+        toggleBtn.className = "toggle " +
+            (auctionLive ? "on" : "off");
+
+        if(!auctionLive) {
+
+            current = null;
+            remaining = [...players];
+            unsoldPool = [];
+            currentBid = BASE_PRICE;
+
+            playerCard.className = "player-card";
+
+            playerCard.innerHTML = `
+                <h3 style="text-align:center;">
+                    Auction Not Started
+                </h3>
+            `;
+
+            updateRemainingCount();
+
+        } else if(auctionLive && playersLoaded && auctionSessionLoaded) {
+            // The session listener restores the exact saved player and bid.
+            applyAuctionSession(auctionSessionData);
+        }
+
+        sellBtn.disabled = !isAdmin || !auctionLive;
+
+    },
+
+    error => {
+
+        console.error("Auction state listener error:",error);
+
+        alert("Unable to synchronize auction status.");
+
+    }
+);
+
+
+/* =====================================
+   TOGGLE AUCTION
+   SAVE STATUS TO FIREBASE
+===================================== */
+
+window.toggleAuction = async () => {
+
+    if(!isAdmin) {
+        return alert("Admin only");
+    }
+
+    try {
+        const turnAuctionOn = !auctionLive;
+
+        // Start a fresh session only when explicitly turning the auction ON.
+        if(turnAuctionOn) {
+            await setDoc(doc(db,"settings","auctionSession"),{
+                currentPlayerId:null,
+                currentBid:BASE_PRICE,
+                remainingIds:players.map(player => player.id),
+                unsoldIds:[],
+                updatedAt:Date.now()
+            },{merge:true});
+        }
+
+        await setDoc(
+            doc(db,"settings","auction"),
+            {
+                live:turnAuctionOn,
+                updatedAt:Date.now()
+            },
+            {merge:true}
+        );
+
+        if(!turnAuctionOn) {
+            await setDoc(doc(db,"settings","auctionSession"),{
+                currentPlayerId:null,
+                currentBid:BASE_PRICE,
+                remainingIds:[],
+                unsoldIds:[],
+                updatedAt:Date.now()
+            },{merge:true});
+        }
+
+    } catch(error) {
+
+        console.error("Auction toggle error:",error);
+
+        alert("Unable to change auction status. Please try again.");
+
+    }
+
+};
+
+
+/* =====================================
+   NEXT PLAYER
+===================================== */
+
+window.nextPlayer = () => {
+
+    // Only the admin chooses the next player. Other devices follow Firestore.
+    if(!isAdmin || !auctionLive) return;
+
+    if(remaining.length === 0 && unsoldPool.length > 0) {
+
+        remaining = [...unsoldPool];
+        unsoldPool = [];
+
+    }
+
+    if(remaining.length === 0) {
+
+        current = null;
+
+        playerCard.className = "player-card";
+
+        playerCard.innerHTML = `
+            <h3 style="text-align:center;">Auction Completed</h3>
+        `;
+
+        updateRemainingCount();
+
+        return;
+
+    }
+
+    const index = Math.floor(Math.random() * remaining.length);
+
+    current = remaining.splice(index,1)[0];
+
+    currentBid = BASE_PRICE;
+
+    announcePlayer(current.name);
+
+    updateRemainingCount();
+
+    showPlayer("available");
+    saveAuctionSession();
+
+};
+
+
+/* =====================================
+   SHOW PLAYER
+===================================== */
+
+function showPlayer(status) {
+
+    if(!current) return;
+
+    const photo = current.photo
+        ? current.photo.replace(
+            "/upload/",
+            "/upload/w_400,h_400,c_fill,q_auto,f_auto/"
+        )
+        : "";
+
+    const photoHTML = photo
+        ? `
+            <img class="player-photo" src="${photo}" alt="Player Photo">
+          `
+        : `
+            <div class="player-photo" style="display:flex;align-items:center;justify-content:center;color:#333;">
+                No Photo
+            </div>
+          `;
+
+    playerCard.className = "player-card " + status;
+
+    let statusText = "CURRENT PLAYER";
+
+    if(status === "sold") statusText = "PLAYER SOLD";
+    if(status === "unsold") statusText = "PLAYER UNSOLD";
+
+    playerCard.innerHTML = `
+
+        <div class="player-status">${statusText}</div>
+
+        <div class="player-auction-layout">
+
+            <div class="price-panel">
+
+                <div class="price-label">BASE PRICE</div>
+
+                <div class="base-price">
+                    ₹${formatPrice(BASE_PRICE)}
+                </div>
+
+            </div>
+
+            <div class="player-middle">
+
+                ${photoHTML}
+
+                <div class="player-name">
+                    ${escapeHTML(current.name || "Unknown Player")}
+                </div>
+
+                <div class="player-detail">
+                    ${escapeHTML(current.role || "Role not available")}
+                </div>
+
+                <div class="player-detail">
+                    📱 ${escapeHTML(current.mobile || "Mobile not available")}
+                </div>
+
+            </div>
+
+            <div class="price-panel">
+
+                <div class="price-label">CURRENT BID</div>
+
+                <div class="current-price">
+                    ₹${formatPrice(currentBid)}
+                </div>
+
+                <div class="bid-controls">
+
+                    <button
+                        class="bid-change"
+                        onclick="decreaseBid()"
+                        ${!isAdmin || !auctionLive || currentBid <= BASE_PRICE ? "disabled" : ""}
+                        title="Decrease Bid">
+                        −
+                    </button>
+
+                    <button
+                        class="bid-change"
+                        onclick="increaseBid()"
+                        ${!isAdmin || !auctionLive || currentBid >= MAX_PRICE ? "disabled" : ""}
+                        title="Increase Bid">
+                        +
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    `;
+
+}
+
+
+/* =====================================
+   HTML ESCAPE
+===================================== */
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g,char => {
+
+        const map = {
+            "&":"&amp;",
+            "<":"&lt;",
+            ">":"&gt;",
+            '"':"&quot;",
+            "'":"&#039;"
+        };
+
+        return map[char];
+
+    });
+
+}
+
+
+/* =====================================
+   SELL PLAYER - FIXED TRANSACTION
+
+   IMPORTANT:
+   NO COLLECTION QUERIES INSIDE
+   FIRESTORE TRANSACTION.
+
+   TEAM DOCUMENT IS USED AS THE
+   TRANSACTION LOCK AND BALANCE.
+===================================== */
+
+window.placeBid = async () => {
+
+    if(!isAdmin || !auctionLive || !current) return;
+
+    if(bidInProgress) {
+        return alert("Please wait. Bid is processing...");
+    }
+
+    if(!teamPlayersLoaded || !teamPlayersServerSynced) {
+
+        return alert("Team balances are synchronizing. Please wait and try again.");
+
+    }
+
+    const teamIndex = Number(teamSelect.value);
+
+    if(teamSelect.value === "" || !teams[teamIndex]) {
+        return alert("Please select a team");
+    }
+
+    const selectedTeam = teams[teamIndex];
+
+    const player = {...current};
+    const amount = currentBid;
+
+    if(amount < BASE_PRICE || amount > MAX_PRICE) {
+        return alert("Invalid bid amount");
+    }
+
+    if(selectedTeam.money < amount) {
+        return alert("Selected team does not have enough balance");
+    }
+
+    const confirmSale = confirm(
+        "Confirm Player Sale?\n\n" +
+        "Player: " + player.name +
+        "\nTeam: " + selectedTeam.name +
+        "\nAmount: ₹" + formatPrice(amount)
+    );
+
+    if(!confirmSale) return;
+
+    bidInProgress = true;
+    sellBtn.disabled = true;
+
+    try {
+
+        const playerRef = doc(db,"players",player.id);
+
+        const teamRef = doc(db,"teams",selectedTeam.name);
+
+        const teamPlayerRef = doc(
+            db,
+            "teamPlayers",
+            "auction_" + player.id
+        );
+
+        await runTransaction(db,async transaction => {
+
+            // READ DOCUMENTS ONLY.
+            // DO NOT USE transaction.get(query).
+
+            const playerSnap = await transaction.get(playerRef);
+
+            const teamPlayerSnap = await transaction.get(teamPlayerRef);
+
+            const teamSnap = await transaction.get(teamRef);
+
+
+            if(!playerSnap.exists()) {
+                throw new Error("Player not found");
+            }
+
+            if(playerSnap.data().sold === true) {
+                throw new Error("This player has already been sold");
+            }
+
+            if(teamPlayerSnap.exists()) {
+                throw new Error("This player already has an auction record");
+            }
+
+
+            /*
+              Use the transaction-controlled team balance.
+              If this is a new team document, initialize it
+              using the dynamically calculated balance.
+            */
+
+            const actualBalance = teamSnap.exists()
+                ? Number(teamSnap.data().money ?? selectedTeam.money)
+                : Number(selectedTeam.money);
+
+            if(!Number.isFinite(actualBalance) || actualBalance < amount) {
+
+                throw new Error(
+                    "Insufficient team balance. Available: ₹" +
+                    formatPrice(actualBalance)
+                );
+
+            }
+
+
+            // UPDATE TEAM BALANCE
+
+            transaction.set(teamRef,{
+
+                money:actualBalance - amount,
+
+                updatedAt:Date.now()
+
+            },{merge:true});
+
+
+            // MARK PLAYER SOLD
+
+            transaction.update(playerRef,{
+
+                sold:true,
+
+                soldAmount:amount,
+
+                soldTeam:selectedTeam.name,
+
+                soldAt:Date.now()
+
+            });
+
+
+            // CREATE TEAM PLAYER RECORD
+
+            transaction.set(teamPlayerRef,{
+
+                playerId:player.id,
+
+                teamName:selectedTeam.name,
+
+                name:player.name || "",
+
+                role:player.role || "",
+
+                mobile:player.mobile || "",
+
+                photo:player.photo || "",
+
+                amount:amount,
+
+                soldAt:Date.now()
+
+            });
+
+        });
+
+
+        showPlayer("sold");
+
+        // The sold player is no longer the active auction player.
+        current = null;
+        currentBid = BASE_PRICE;
+        await saveAuctionSession();
+
+        setTimeout(() => {
+            nextPlayer();
+        },1000);
+
+
+    } catch(error) {
+
+        console.error("Bidding Error:",error);
+
+        alert(error.message || "Bid failed. Please try again.");
+
+    } finally {
+
+        bidInProgress = false;
+        sellBtn.disabled = !isAdmin || !auctionLive;
+
+    }
+
+};
+
+
+/* =====================================
+   CORRECT SALE / TRANSFER TEAM
+
+   FIXED TRANSACTION
+===================================== */
+
+window.correctSale = async function(playerId,playerName) {
+
+    if(!isAdmin) return alert("Admin only");
+
+    if(!teamPlayersLoaded || !teamPlayersServerSynced) {
+
+        return alert("Team data is not synchronized. Please wait and try again.");
+
+    }
+
+    try {
+
+        // This query is outside the transaction, which is supported.
+
+        const records = await getDocs(
+            query(
+                collection(db,"teamPlayers"),
+                where("playerId","==",playerId)
+            )
+        );
+
+        if(records.empty) {
+            return alert("Auction record not found for this player");
+        }
+
+        const existingRecord = records.docs[0];
+
+        const teamPlayerRef = existingRecord.ref;
+
+        const oldRecord = existingRecord.data();
+
+        const oldTeamName = oldRecord.teamName;
+
+        const oldAmount = Number(oldRecord.amount || 0);
+
+
+        const oldTeamIndex = teams.findIndex(t => t.name === oldTeamName);
+
+        if(oldTeamIndex === -1) {
+            return alert("Previous team not found");
+        }
+
+
+        const teamList = teams.map((t,i) => `${i+1}. ${t.name}`).join("\n");
+
+        const teamChoice = prompt(
+            "Select the correct team by number:\n\n" + teamList,
+            String(oldTeamIndex+1)
+        );
+
+        if(teamChoice === null) return;
+
+        const newTeamIndex = Number(teamChoice)-1;
+
+        if(!Number.isInteger(newTeamIndex) || !teams[newTeamIndex]) {
+            return alert("Invalid team selection");
+        }
+
+        const newTeamName = teams[newTeamIndex].name;
+
+
+        const amountInput = prompt(
+            "Enter the correct sold amount:",
+            String(oldAmount)
+        );
+
+        if(amountInput === null) return;
+
+        const newAmount = Number(amountInput);
+
+        if(!Number.isInteger(newAmount) || newAmount <= 0 || newAmount > MAX_PRICE) {
+            return alert("Enter a valid amount");
+        }
+
+
+        const oldTeamRef = doc(db,"teams",oldTeamName);
+
+        const newTeamRef = doc(db,"teams",newTeamName);
+
+        const playerRef = doc(db,"players",playerId);
+
+
+        const confirmMessage =
+            "Player: " + playerName +
+            "\nPrevious Team: " + oldTeamName +
+            "\nPrevious Amount: ₹" + formatPrice(oldAmount) +
+            "\n\nCorrect Team: " + newTeamName +
+            "\nCorrect Amount: ₹" + formatPrice(newAmount) +
+            "\n\nContinue with correction?";
+
+        if(!confirm(confirmMessage)) return;
+
+
+        await runTransaction(db,async transaction => {
+
+            // READ ALL REQUIRED DOCUMENTS FIRST.
+
+            const playerSnap = await transaction.get(playerRef);
+
+            const recordSnap = await transaction.get(teamPlayerRef);
+
+            const oldTeamSnap = await transaction.get(oldTeamRef);
+
+            // Avoid reading the same team document twice.
+
+            let newTeamSnap = null;
+
+            if(oldTeamName !== newTeamName) {
+                newTeamSnap = await transaction.get(newTeamRef);
+            }
+
+
+            if(!playerSnap.exists() || !recordSnap.exists()) {
+                throw new Error("Player or auction record not found");
+            }
+
+
+            const latestRecord = recordSnap.data();
+
+            if(
+                latestRecord.teamName !== oldTeamName ||
+                Number(latestRecord.amount) !== oldAmount
+            ) {
+
+                throw new Error(
+                    "This sale was changed by someone else. Refresh and try again."
+                );
+
+            }
+
+
+            /*
+              Calculate the balances using the team documents.
+              The team documents are transactionally updated
+              whenever a sale or correction happens.
+            */
+
+            const oldBalance = oldTeamSnap.exists()
+                ? Number(oldTeamSnap.data().money ?? teams[oldTeamIndex].money)
+                : Number(teams[oldTeamIndex].money);
+
+
+            if(!Number.isFinite(oldBalance)) {
+                throw new Error("Previous team balance is unavailable");
+            }
+
+
+            if(oldTeamName === newTeamName) {
+
+                // SAME TEAM: Refund old amount and deduct new amount.
+
+                const correctedBalance = oldBalance + oldAmount - newAmount;
+
+                if(correctedBalance < 0) {
+                    throw new Error("Insufficient balance for corrected amount");
+                }
+
+                transaction.set(oldTeamRef,{
+
+                    money:correctedBalance,
+
+                    updatedAt:Date.now()
+
+                },{merge:true});
+
+            } else {
+
+                // DIFFERENT TEAM: Calculate both balances.
+
+                const newBalance = newTeamSnap.exists()
+                    ? Number(newTeamSnap.data().money ?? teams[newTeamIndex].money)
+                    : Number(teams[newTeamIndex].money);
+
+                if(!Number.isFinite(newBalance)) {
+                    throw new Error("New team balance is unavailable");
+                }
+
+
+                const correctedOldBalance = oldBalance + oldAmount;
+
+                const correctedNewBalance = newBalance - newAmount;
+
+
+                if(correctedNewBalance < 0) {
+                    throw new Error("The selected team does not have enough balance");
+                }
+
+
+                transaction.set(oldTeamRef,{
+
+                    money:correctedOldBalance,
+
+                    updatedAt:Date.now()
+
+                },{merge:true});
+
+
+                transaction.set(newTeamRef,{
+
+                    money:correctedNewBalance,
+
+                    updatedAt:Date.now()
+
+                },{merge:true});
+
+            }
+
+
+            // UPDATE PLAYER INFORMATION.
+
+            transaction.update(playerRef,{
+
+                sold:true,
+
+                soldTeam:newTeamName,
+
+                soldAmount:newAmount,
+
+                soldAt:Date.now()
+
+            });
+
+
+            // UPDATE EXISTING TEAM PLAYER RECORD.
+
+            transaction.update(teamPlayerRef,{
+
+                teamName:newTeamName,
+
+                amount:newAmount,
+
+                correctedAt:Date.now()
+
+            });
+
+        });
+
+
+        alert(
+            "Sale corrected successfully!\n\n" +
+            playerName +
+            "\n" + newTeamName +
+            "\nAmount: ₹" + formatPrice(newAmount)
+        );
+
+
+    } catch(error) {
+
+        console.error("Sale Correction Error:",error);
+
+        alert(error.message || "Could not correct sale");
+
+    }
+
+};
+
+
+/* =====================================
+   UNSOLD PLAYER
+===================================== */
+
+window.skipPlayer = () => {
+
+    if(!isAdmin || !auctionLive || !current) return;
+
+    const skippedPlayer = current;
+    unsoldPool.push(skippedPlayer);
+
+    showPlayer("unsold");
+
+    current = null;
+    currentBid = BASE_PRICE;
+    saveAuctionSession();
+
+    setTimeout(() => {
+        nextPlayer();
+    },700);
+
+};
+
+
+/* =====================================
+   RENDER TEAMS
+===================================== */
+
+function renderTeams() {
+
+    teamsDiv.innerHTML = "";
+
+    teamSelect.innerHTML = `
+        <option value="">Select Team</option>
+    `;
+
+
+    teams.forEach((team,index) => {
+
+        const playersHTML = team.players.map(player => `
+
+            <li>
+
+                <b>${escapeHTML(player.name || "Unknown Player")}</b>
+
+                - ₹${formatPrice(player.amount)}
+
+                <button
+                    class="correct-btn"
+                    data-player-id="${escapeHTML(player.playerId || "")}"
+                    data-player-name="${escapeHTML(player.name || "")}">
+                    Correct Sale
+                </button>
+
+            </li>
+
+        `).join("");
+
+
+        const balanceHTML = team.money === null
+            ? "Loading balance..."
+            : "Remaining: ₹" + formatPrice(team.money);
+
+
+        teamsDiv.innerHTML += `
+
+            <div class="team">
+
+                <div class="team-top">
+
+                    <img
+                        class="team-logo"
+                        src="${team.logo}"
+                        alt="${escapeHTML(team.name)}">
+
+                    <div>
+
+                        <b>${escapeHTML(team.name)}</b>
+
+                        <div class="team-money">
+                            ${balanceHTML}
+                        </div>
+
+                        <div style="font-size:13px;color:#c8dceb;margin-top:3px;">
+                            Players: ${team.players.length}
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <ul>
+                    ${playersHTML || "<li>No players purchased</li>"}
+                </ul>
+
+                <button
+                    class="pdf-btn"
+                    onclick="downloadTeamPDF(${index})">
+                    ⬇ Download Team PDF
+                </button>
+
+            </div>
+
+        `;
+
+
+        teamSelect.innerHTML += `
+            <option value="${index}">
+                ${escapeHTML(team.name)}
+            </option>
+        `;
+
+    });
+
+}
+
+
+/* =====================================
+   CORRECT SALE BUTTON HANDLER
+===================================== */
+
+teamsDiv.addEventListener("click",event => {
+
+    const button = event.target.closest(".correct-btn");
+
+    if(!button) return;
+
+    const playerId = button.dataset.playerId;
+
+    const playerName = button.dataset.playerName;
+
+    if(!playerId) {
+        return alert("Player ID not found");
+    }
+
+    correctSale(playerId,playerName);
+
+});
+
+
+/* =====================================
+   VOICE ANNOUNCER
+===================================== */
+
+function announcePlayer(name) {
+
+    if(!("speechSynthesis" in window)) return;
+
+    const speech = new SpeechSynthesisUtterance(
+        "Next player. " + name
+    );
+
+    speech.lang = "en-IN";
+    speech.rate = 0.9;
+    speech.pitch = 1;
+
+    window.speechSynthesis.cancel();
+
+    window.speechSynthesis.speak(speech);
+
+}
+
+
+/* =====================================
+   TEAM PDF DOWNLOAD
+===================================== */
+
+window.downloadTeamPDF = async function(index) {
+
+    if(!isAdmin) {
+        return alert("Only admin can download team PDFs.");
+    }
+
+    const {jsPDF} = window.jspdf;
+
+    const pdf = new jsPDF();
+
+    const team = teams[index];
+
+
+    pdf.setFontSize(18);
+
+    pdf.text(team.name,70,20);
+
+
+    pdf.setFontSize(12);
+
+    pdf.text(
+        "Remaining Balance: Rs. " +
+        (team.money === null ? "Loading" : formatPrice(team.money)),
+        20,
+        35
+    );
+
+
+    pdf.text(
+        "Total Players: " + team.players.length,
+        20,
+        43
+    );
+
+
+    let y = 55;
+
+
+    if(team.players.length === 0) {
+
+        pdf.text("No players purchased",20,y);
+
+    } else {
+
+        for(const player of team.players) {
+
+            pdf.setFontSize(11);
+
+            pdf.text("Name: " + (player.name || ""),20,y);
+
+            pdf.text("Role: " + (player.role || ""),20,y+7);
+
+            pdf.text("Mobile: " + (player.mobile || ""),20,y+14);
+
+            pdf.text(
+                "Amount: Rs. " + formatPrice(player.amount),
+                20,
+                y+21
+            );
+
+
+            if(player.photo) {
+
+                try {
+
+                    const imageData = await convertToBase64(player.photo);
+
+                    const imageType = imageData.startsWith("data:image/png")
+                        ? "PNG"
+                        : "JPEG";
+
+                    pdf.addImage(
+                        imageData,
+                        imageType,
+                        150,
+                        y-5,
+                        30,
+                        30
+                    );
+
+                } catch(error) {
+
+                    console.log("Player image could not be loaded",error);
+
+                }
+
+            }
+
+
+            y += 40;
+
+            if(y > 260) {
+
+                pdf.addPage();
+
+                y = 20;
+
+            }
+
+        }
+
+    }
+
+
+    pdf.save(
+        team.name.replace(/\s/g,"_") + "_Team.pdf"
+    );
+
+};
+
+
+/* =====================================
+   IMAGE CONVERTER FOR PDF
+===================================== */
+
+function convertToBase64(url) {
+
+    return fetch(url)
+
+        .then(response => {
+
+            if(!response.ok) {
+                throw new Error("Image request failed");
+            }
+
+            return response.blob();
+
+        })
+
+        .then(blob => new Promise((resolve,reject) => {
+
+            const reader = new FileReader();
+
+            reader.onloadend = () => resolve(reader.result);
+
+            reader.onerror = reject;
+
+            reader.readAsDataURL(blob);
+
+        }));
+
+}
+
+
+/* =====================================
+   INITIAL RENDER
+===================================== */
+
+renderTeams();
+
+</script>
+
+</body>
+</html>

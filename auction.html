@@ -145,17 +145,17 @@ import {
 
 const firebaseConfig = {
 
-//  apiKey: "AIzaSyBIY7j6h-3BcauIWe7hPp6Z4EpZ4vIAGlI",
+ apiKey: "AIzaSyBIY7j6h-3BcauIWe7hPp6Z4EpZ4vIAGlI",
 
-//   authDomain: "vmccricketers.firebaseapp.com",
+  authDomain: "vmccricketers.firebaseapp.com",
 
-//   projectId: "vmccricketers",
+  projectId: "vmccricketers",
 
 
 
-    apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
-    authDomain: "vmccricketers-6fefc.firebaseapp.com",
-    projectId: "vmccricketers-6fefc",
+    // apiKey: "AIzaSyABi5GtDEB8-oMzoQVI0uTURd-oczCqCOo",
+    // authDomain: "vmccricketers-6fefc.firebaseapp.com",
+    // projectId: "vmccricketers-6fefc",
 
 
     storageBucket: "vmccricketers-6fefc.firebasestorage.app",
@@ -195,6 +195,10 @@ onAuthStateChanged(auth, async user => {
 
             if (snap.exists() && snap.data().role === "admin") {
                 isAdmin = true;
+                sellBtn.disabled = !auctionLive;
+                if(auctionLive && playersLoaded && auctionSessionLoaded) {
+                    applyAuctionSession(auctionSessionData);
+                }
             }
 
         } catch(error) {
@@ -300,6 +304,13 @@ let teamPlayersServerSynced = false;
 
 let playersLoaded = false;
 
+// Persisted auction session. This keeps the current player, bid and queue
+// consistent after refresh and across devices.
+let auctionSessionData = null;
+let auctionSessionLoaded = false;
+let auctionStateLoaded = false;
+let applyingAuctionSession = false;
+
 
 /* =====================================
    BID INCREMENT SYSTEM
@@ -325,6 +336,7 @@ window.increaseBid = function() {
     if(currentBid > MAX_PRICE) currentBid = MAX_PRICE;
 
     showPlayer("available");
+    saveAuctionSession();
 
 };
 
@@ -346,6 +358,7 @@ window.decreaseBid = function() {
     if(currentBid < BASE_PRICE) currentBid = BASE_PRICE;
 
     showPlayer("available");
+    saveAuctionSession();
 
 };
 
@@ -357,6 +370,85 @@ window.decreaseBid = function() {
 function formatPrice(amount) {
     return Number(amount || 0).toLocaleString("en-IN");
 }
+
+
+/* =====================================
+   SAVE / RESTORE LIVE AUCTION SESSION
+===================================== */
+
+async function saveAuctionSession() {
+    if(!isAdmin || !auctionLive) return;
+
+    try {
+        await setDoc(doc(db,"settings","auctionSession"),{
+            currentPlayerId: current ? current.id : null,
+            currentBid: Number(currentBid || BASE_PRICE),
+            remainingIds: remaining.map(player => player.id),
+            unsoldIds: unsoldPool.map(player => player.id),
+            updatedAt: Date.now()
+        },{merge:true});
+    } catch(error) {
+        console.error("Auction session save error:",error);
+        alert("Could not save the live auction progress. Check your internet connection.");
+    }
+}
+
+function applyAuctionSession(data) {
+    if(!auctionLive || !playersLoaded || !data || applyingAuctionSession) return;
+
+    applyingAuctionSession = true;
+
+    const playerById = new Map(players.map(player => [player.id,player]));
+    const savedRemaining = Array.isArray(data.remainingIds) ? data.remainingIds : null;
+    const savedUnsold = Array.isArray(data.unsoldIds) ? data.unsoldIds : [];
+
+    if(savedRemaining) {
+        remaining = savedRemaining
+            .map(id => playerById.get(id))
+            .filter(Boolean);
+    } else {
+        remaining = [...players];
+    }
+
+    unsoldPool = savedUnsold
+        .map(id => playerById.get(id))
+        .filter(Boolean);
+
+    current = data.currentPlayerId
+        ? (playerById.get(data.currentPlayerId) || null)
+        : null;
+
+    currentBid = Number.isFinite(Number(data.currentBid)) && Number(data.currentBid) >= BASE_PRICE
+        ? Math.min(Number(data.currentBid),MAX_PRICE)
+        : BASE_PRICE;
+
+    if(current) {
+        remaining = remaining.filter(player => player.id !== current.id);
+        showPlayer("available");
+    } else if(isAdmin) {
+        currentBid = BASE_PRICE;
+        nextPlayer();
+    } else {
+        playerCard.className = "player-card";
+        playerCard.innerHTML = '<h3 style="text-align:center;">Waiting for the next player...</h3>';
+    }
+
+    updateRemainingCount();
+    applyingAuctionSession = false;
+}
+
+// One shared Firestore document controls the live player and bid for every device.
+onSnapshot(
+    doc(db,"settings","auctionSession"),
+    snapshot => {
+        auctionSessionData = snapshot.exists() ? snapshot.data() : {};
+        auctionSessionLoaded = true;
+        if(auctionLive && playersLoaded) {
+            applyAuctionSession(auctionSessionData);
+        }
+    },
+    error => console.error("Auction session listener error:",error)
+);
 
 
 /* =====================================
@@ -577,29 +669,17 @@ onSnapshot(
 
         }
 
-        // const processed = new Set([
-        //     ...(current ? [current.id] : []),
-        //     ...unsoldPool.map(p => p.id)
-        // ]);
-
-        // remaining = players.filter(p => !processed.has(p.id));
-
-        // updateRemainingCount();
-
-
-                const processed = new Set([
-            ...(current ? [current.id] : []),
-            ...unsoldPool.map(p => p.id)
-        ]);
-
-        remaining = players.filter(p => !processed.has(p.id));
-
-        updateRemainingCount();
-
-        // If auction was already LIVE when this page opened,
-        // start a player after the player list has loaded.
-        if(auctionLive && !current) {
-            nextPlayer();
+        // Restore the saved order/current player instead of choosing randomly
+        // whenever Firestore sends a player-list update.
+        if(auctionLive && auctionSessionLoaded) {
+            applyAuctionSession(auctionSessionData);
+        } else {
+            const processed = new Set([
+                ...(current ? [current.id] : []),
+                ...unsoldPool.map(player => player.id)
+            ]);
+            remaining = players.filter(player => !processed.has(player.id));
+            updateRemainingCount();
         }
 
     },
@@ -681,6 +761,7 @@ onSnapshot(
         const wasLive = auctionLive;
 
         auctionLive = newAuctionLive;
+        auctionStateLoaded = true;
 
         toggleBtn.innerText = auctionLive
             ? "Auction LIVE"
@@ -706,18 +787,9 @@ onSnapshot(
 
             updateRemainingCount();
 
-        } else if(!wasLive && playersLoaded) {
-
-            current = null;
-            remaining = [...players];
-            unsoldPool = [];
-
-            nextPlayer();
-
-        } else if(auctionLive && playersLoaded && !current) {
-
-            nextPlayer();
-
+        } else if(auctionLive && playersLoaded && auctionSessionLoaded) {
+            // The session listener restores the exact saved player and bid.
+            applyAuctionSession(auctionSessionData);
         }
 
         sellBtn.disabled = !isAdmin || !auctionLive;
@@ -746,15 +818,37 @@ window.toggleAuction = async () => {
     }
 
     try {
+        const turnAuctionOn = !auctionLive;
+
+        // Start a fresh session only when explicitly turning the auction ON.
+        if(turnAuctionOn) {
+            await setDoc(doc(db,"settings","auctionSession"),{
+                currentPlayerId:null,
+                currentBid:BASE_PRICE,
+                remainingIds:players.map(player => player.id),
+                unsoldIds:[],
+                updatedAt:Date.now()
+            },{merge:true});
+        }
 
         await setDoc(
             doc(db,"settings","auction"),
             {
-                live:!auctionLive,
+                live:turnAuctionOn,
                 updatedAt:Date.now()
             },
             {merge:true}
         );
+
+        if(!turnAuctionOn) {
+            await setDoc(doc(db,"settings","auctionSession"),{
+                currentPlayerId:null,
+                currentBid:BASE_PRICE,
+                remainingIds:[],
+                unsoldIds:[],
+                updatedAt:Date.now()
+            },{merge:true});
+        }
 
     } catch(error) {
 
@@ -773,7 +867,8 @@ window.toggleAuction = async () => {
 
 window.nextPlayer = () => {
 
-    if(!auctionLive) return;
+    // Only the admin chooses the next player. Other devices follow Firestore.
+    if(!isAdmin || !auctionLive) return;
 
     if(remaining.length === 0 && unsoldPool.length > 0) {
 
@@ -809,6 +904,7 @@ window.nextPlayer = () => {
     updateRemainingCount();
 
     showPlayer("available");
+    saveAuctionSession();
 
 };
 
@@ -1105,6 +1201,11 @@ window.placeBid = async () => {
 
         showPlayer("sold");
 
+        // The sold player is no longer the active auction player.
+        current = null;
+        currentBid = BASE_PRICE;
+        await saveAuctionSession();
+
         setTimeout(() => {
             nextPlayer();
         },1000);
@@ -1119,7 +1220,7 @@ window.placeBid = async () => {
     } finally {
 
         bidInProgress = false;
-        sellBtn.disabled = false;
+        sellBtn.disabled = !isAdmin || !auctionLive;
 
     }
 
@@ -1397,9 +1498,14 @@ window.skipPlayer = () => {
 
     if(!isAdmin || !auctionLive || !current) return;
 
-    unsoldPool.push(current);
+    const skippedPlayer = current;
+    unsoldPool.push(skippedPlayer);
 
     showPlayer("unsold");
+
+    current = null;
+    currentBid = BASE_PRICE;
+    saveAuctionSession();
 
     setTimeout(() => {
         nextPlayer();
@@ -1552,6 +1658,10 @@ function announcePlayer(name) {
 ===================================== */
 
 window.downloadTeamPDF = async function(index) {
+
+    if(!isAdmin) {
+        return alert("Only admin can download team PDFs.");
+    }
 
     const {jsPDF} = window.jspdf;
 
